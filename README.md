@@ -80,6 +80,7 @@ ansible-playbook site.yml -l web
 - `docs/01-Commandes-essentielles.md` : **toutes les commandes utiles** (Proxmox, GNS3, Ansible, réseau, DNS, git...).
 - `docs/03-Proxmox-GNS3.md` : installation Proxmox + création de la VM GNS3.
 - `docs/04-Planification.md` : découpage des tâches pour le board GitHub.
+- `docs/05-GitHub-etapes.md` : étapes pour créer le dépôt, ajouter les membres et pousser le code.
 - `docs/02-Journal-de-bord.md` : journal des activités (à tenir à chaque séance).
 
 ## Suivi hebdomadaire
