@@ -123,14 +123,14 @@ ip -c a                                    # avec couleurs
 hostname -I                                # IP de la machine
 nmcli device status                        # etat des interfaces (NetworkManager)
 nmcli connection show
-nmcli con mod "Wired connection 1" ipv4.addresses 192.168.200.12/24
-nmcli con mod "Wired connection 1" ipv4.gateway 192.168.200.1
-nmcli con mod "Wired connection 1" ipv4.dns 192.168.200.12
+nmcli con mod "Wired connection 1" ipv4.addresses 192.168.50.100/24
+nmcli con mod "Wired connection 1" ipv4.gateway 192.168.50.1
+nmcli con mod "Wired connection 1" ipv4.dns 192.168.50.100
 nmcli con mod "Wired connection 1" ipv4.method manual
 nmcli con up "Wired connection 1"
 
 netplan apply                              # appliquer la config netplan
-ping -c 3 192.168.200.1                    # tester la connectivite
+ping -c 3 192.168.50.1                    # tester la connectivite
 ss -tulpn                                  # ports en ecoute
 ss -tulpn | grep :53                       # verifier un port precis
 traceroute 8.8.8.8
@@ -168,10 +168,10 @@ sudo named-checkzone labo.local /etc/bind/db.labo.local          # tester la zon
 sudo named-checkzone 200.168.192.in-addr.arpa /etc/bind/db.200.168.192.in-addr.arpa
 
 dig www.labo.local +short                  # resoudre un nom
-dig -x 192.168.200.13 +short               # resolution inverse (PTR)
-nslookup www.labo.local 192.168.200.12
-host www.labo.local 192.168.200.12
-dig @192.168.200.12 google.com             # tester la redirection (forwarder)
+dig -x 192.168.50.102 +short               # resolution inverse (PTR)
+nslookup www.labo.local 192.168.50.100
+host www.labo.local 192.168.50.100
+dig @192.168.50.100 google.com             # tester la redirection (forwarder)
 
 sudo tail -f /var/log/syslog | grep named  # logs BIND
 ```
@@ -200,7 +200,7 @@ ls /etc/apache2/sites-available/
 
 ```bash
 sudo mysql                                  # se connecter en root (socket)
-mysql -u appuser -p -h 192.168.200.15 appdb # depuis un autre serveur
+mysql -u appuser -p -h 192.168.50.104 appdb # depuis un autre serveur
 
 # Requetes SQL utiles
 SHOW DATABASES;
@@ -229,12 +229,12 @@ sudo systemctl status haproxy
 sudo haproxy -c -f /etc/haproxy/haproxy.cfg   # valider la config
 sudo systemctl restart haproxy
 
-# Stats : http://192.168.200.20:8404/stats
+# Stats : http://192.168.50.102:8404/stats
 # Tester la repartition (les reponses doivent alterner entre web1 et web2) :
-for i in $(seq 1 6); do curl -s http://192.168.200.20 | grep -o '<h1>.*</h1>'; done
+for i in $(seq 1 6); do curl -s http://192.168.50.102 | grep -o '<h1>.*</h1>'; done
 
 # Test de tolerance de panne : arreter un serveur web et relancer le test
-curl -s http://192.168.200.20/hostname.html
+curl -s http://192.168.50.102/hostname.html
 ```
 
 ---
@@ -280,8 +280,8 @@ uptime
 | Besoin | Commande |
 |---|---|
 | Qui ecoute sur quel port | `sudo ss -tulpn` |
-| Tester un port ouvert | `nc -zv 192.168.200.12 53` |
+| Tester un port ouvert | `nc -zv 192.168.50.100 53` |
 | Comparer deux fichiers | `diff a.txt b.txt` |
 | Chercher dans les logs | `grep -rn "erreur" /var/log/` |
 | Suivre un fichier | `tail -f /var/log/syslog` |
-| Copier vers un serveur | `scp fichier user@192.168.200.12:/tmp/` |
+| Copier vers un serveur | `scp fichier user@192.168.50.100:/tmp/` |

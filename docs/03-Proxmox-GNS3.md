@@ -47,7 +47,7 @@ Le serveur de controle Ansible est un serveur Linux du projet :
 sudo apt update && sudo apt install -y ansible
 ansible --version
 ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
-ssh-copy-id ubuntu@192.168.200.12       # repeter pour chaque serveur
+ssh-copy-id ubuntu@192.168.50.100       # repeter pour chaque serveur
 ```
 
 ## Commandes Proxmox utiles

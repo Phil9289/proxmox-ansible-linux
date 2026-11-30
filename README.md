@@ -1,7 +1,7 @@
 # Projet d'intégration Linux - Serveurs déployés avec Ansible
 
 Dépôt du projet d'intégration (AEC v2 - Serveur Linux).
-Déploiement automatisé d'un réseau de serveurs Linux sous **GNS3 / Proxmox** avec **Ansible**.
+Déploiement automatisé du labo GNS3 (Proxmox + hyperviseur) avec **Ansible**.
 
 ## Équipe
 
@@ -9,53 +9,47 @@ Déploiement automatisé d'un réseau de serveurs Linux sous **GNS3 / Proxmox** 
 |---|---|
 | Nom 1 | Infrastructure Proxmox + GNS3 |
 | Nom 2 | Ansible + serveurs DHCP / DNS |
-| Nom 3 | Web / BDD / HAProxy |
-| Nom 4 | Sauvegarde + documentation |
+| Nom 3 | Web / BDD / sauvegarde |
+| Nom 4 | Documentation + présentation |
 
 Enseignant ajouté au dépôt avec droits en écriture.
 
-## Architecture
+## Architecture réelle (labo GNS3)
 
-```
-                 +-------------------------------+
-                 |  Hôte physique -> Proxmox VE  |
-                 |   VM GNS3 (2-30 Go RAM dyn.)  |
-                 +---------------+---------------+
-                                 |
-        ----------------- réseau du projet 192.168.200.0/24 -----------------
-        |        |        |         |        |          |          |
-     ansible    dhcp     dns    web1/web2    bdd        lb       backup
-     .10       .11      .12    .13/.14     .15       .20       .16
-                                                                      |
-                                        client Ubuntu Desktop (DHCP) --+
-```
+Réseau interne du labo : **192.168.50.0/24**, passerelle `192.168.50.1` (routeur VYOS-1).
+Les VM ne sont **pas pontées** au LAN : elles ne sont joignables que par la console VNC de la VM GNS3
+(`172.16.152.65:5900-5906`). Le pilotage Ansible se fait depuis la VM **ansible** (elle-même dans le labo).
 
-| Rôle | Adresse | Service |
-|---|---|---|
-| ansible   | 192.168.200.10 | Serveur de contrôle Ansible |
-| dhcp      | 192.168.200.11 | isc-dhcp-server |
-| dns       | 192.168.200.12 | BIND9 (zones directe + inverse, forwarders) |
-| web1/web2 | 192.168.200.13-14 | Apache2 + virtualhosts |
-| bdd       | 192.168.200.15 | MariaDB |
-| lb        | 192.168.200.20 | HAProxy (répartition de charge) |
-| backup    | 192.168.200.16 | Sauvegarde (rsync/tar + mysqldump + cron) |
-| client    | DHCP | Ubuntu Desktop |
+| Rôle | Hostname | Adresse | VNC | Service |
+|---|---|---|---|---|
+| Contrôle | ansible | 192.168.50.101 | 5902 | Ansible |
+| DNS | dns | 192.168.50.100 | 5900 | BIND9 (zones directe + inverse, forwarders) |
+| Web | web | 192.168.50.102 | 5901 | Apache2 + virtualhosts |
+| DHCP | dhcp | 192.168.50.103 | 5903 | isc-dhcp-server |
+| BDD | mariadb | 192.168.50.104 | 5904 | MariaDB |
+| Sauvegarde | backup | 192.168.50.105 | 5905 | rsync/tar + mysqldump + cron |
+| Client | desktop | 192.168.50.106 | 5906 | Ubuntu Desktop (DHCP) |
+
+Compte des VM : `osboxes` / `osboxes.org` (déjà renseigné dans `inventory.ini`).
+Le nœud « ansible » existe dans GNS3 mais son IP reste **à confirmer** (supposée .101).
 
 ## Structure du dépôt
 
 ```
 projet-integration-ansible/
 ├── ansible.cfg            # Configuration Ansible
-├── inventory.ini          # Inventaire des machines
+├── inventory.ini          # Inventaire des machines (labo réel)
 ├── site.yml               # Playbook principal (appelle tous les rôles)
 ├── group_vars/all.yml     # Variables communes (IP, domaine, mots de passe)
 ├── roles/                 # Un rôle par service
-│   ├── common/  dhcp/  dns/  web/  bdd/  lb/  backup/
+│   ├── common/  dhcp/  dns/  web/  bdd/  haproxy/  backup/
 └── docs/
     ├── 01-Commandes-essentielles.md
     ├── 02-Journal-de-bord.md
     ├── 03-Proxmox-GNS3.md
-    └── 04-Planification.md
+    ├── 04-Planification.md
+    ├── 05-GitHub-etapes.md
+    └── 06-Lab-GNS3-reel.md
 ```
 
 ## Démarrage rapide
@@ -80,7 +74,8 @@ ansible-playbook site.yml -l web
 - `docs/01-Commandes-essentielles.md` : **toutes les commandes utiles** (Proxmox, GNS3, Ansible, réseau, DNS, git...).
 - `docs/03-Proxmox-GNS3.md` : installation Proxmox + création de la VM GNS3.
 - `docs/04-Planification.md` : découpage des tâches pour le board GitHub.
-- `docs/05-GitHub-etapes.md` : étapes pour créer le dépôt, ajouter les membres et pousser le code.
+- `docs/05-GitHub-etapes.md` : créer le dépôt, ajouter les membres, pousser le code.
+- `docs/06-Lab-GNS3-reel.md` : état réel du labo et points à compléter.
 - `docs/02-Journal-de-bord.md` : journal des activités (à tenir à chaque séance).
 
 ## Suivi hebdomadaire

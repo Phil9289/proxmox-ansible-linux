@@ -1,54 +1,56 @@
 ---
 # ============================================================
-#  Variables communes a tout le projet
+#  Variables communes - Projet d'integration Linux (labo GNS3)
 # ============================================================
 
-# ---- Reseau du projet ----
+# ---- Reseau du labo (reseau interne GNS3, non ponte) ----
 domain: labo.local
-lab_network: 192.168.200.0/24
+lab_network: 192.168.50.0/24
 lab_netmask: 255.255.255.0
-lab_broadcast: 192.168.200.255
-lab_gateway: 192.168.200.1
-lab_reverse_zone: "200.168.192.in-addr.arpa"
+lab_broadcast: 192.168.50.255
+lab_gateway: 192.168.50.1
+lab_reverse_zone: "50.168.192.in-addr.arpa"
 
-# DNS : serveur du projet en 1er, DNS du cegep / public en renfort
+# ---- DNS : serveur du projet en 1er, forwarders pour le reste ----
 dns_forwarders:
   - 8.8.8.8
   - 8.8.4.4
 
-# ---- Plage DHCP ----
-dhcp_range_start: 192.168.200.100
-dhcp_range_end: 192.168.200.200
+# ---- Plage DHCP (serveurs en .100-.106, clients a partir de .150) ----
+dhcp_range_start: 192.168.50.150
+dhcp_range_end: 192.168.50.200
 
-# ---- Adresses des serveurs ----
-ip_ansible: 192.168.200.10
-ip_dhcp: 192.168.200.11
-ip_dns: 192.168.200.12
-ip_web1: 192.168.200.13
-ip_web2: 192.168.200.14
-ip_bdd: 192.168.200.15
-ip_backup: 192.168.200.16
-ip_lb: 192.168.200.20
+# ---- Adresses des serveurs (conformes au labo GNS3) ----
+ip_ansible: 192.168.50.101
+ip_dns: 192.168.50.100
+ip_web: 192.168.50.102
+ip_dhcp: 192.168.50.103
+ip_mariadb: 192.168.50.104
+ip_backup: 192.168.50.105
+ip_desktop: 192.168.50.106
+ip_lb: ""        # aucune VM de repartition de charge pour l'instant
 
-# ---- Inventaire logique (sert a generer /etc/hosts, la zone DNS et les baux fixes) ----
+# ---- Inventaire logique : sert a /etc/hosts, la zone DNS directe ET inverse ----
 lab_hosts:
-  - { name: "ansible", ip: "192.168.200.10" }
-  - { name: "dhcp",    ip: "192.168.200.11" }
-  - { name: "dns",     ip: "192.168.200.12" }
-  - { name: "web1",    ip: "192.168.200.13" }
-  - { name: "web2",    ip: "192.168.200.14" }
-  - { name: "bdd",     ip: "192.168.200.15" }
-  - { name: "backup",  ip: "192.168.200.16" }
-  - { name: "lb",      ip: "192.168.200.20" }
+  - { name: "dns",     ip: "192.168.50.100" }
+  - { name: "ansible", ip: "192.168.50.101" }
+  - { name: "web",     ip: "192.168.50.102" }
+  - { name: "dhcp",    ip: "192.168.50.103" }
+  - { name: "mariadb", ip: "192.168.50.104" }
+  - { name: "backup",  ip: "192.168.50.105" }
+  - { name: "desktop", ip: "192.168.50.106" }
 
-# ---- Reservations DHCP (adresse fixe par adresse MAC) ----
+# ---- Reservations DHCP (baux fixes) ----
+# ATTENTION : les MAC ci-dessous sont des EXEMPLES. Remplace-les par les vraies
+# adresses MAC des VM (sur chaque VM : ip link show, ou dans GNS3).
 dhcp_reservations:
-  - { name: "dns",  mac: "52:54:00:aa:bb:01", ip: "192.168.200.12" }
-  - { name: "web1", mac: "52:54:00:aa:bb:02", ip: "192.168.200.13" }
-  - { name: "web2", mac: "52:54:00:aa:bb:03", ip: "192.168.200.14" }
-  - { name: "bdd",  mac: "52:54:00:aa:bb:04", ip: "192.168.200.15" }
+  - { name: "dns",     mac: "52:54:00:aa:bb:00", ip: "192.168.50.100" }
+  - { name: "ansible", mac: "52:54:00:aa:bb:01", ip: "192.168.50.101" }
+  - { name: "web",     mac: "52:54:00:aa:bb:02", ip: "192.168.50.102" }
+  - { name: "mariadb", mac: "52:54:00:aa:bb:04", ip: "192.168.50.104" }
+  - { name: "backup",  mac: "52:54:00:aa:bb:05", ip: "192.168.50.105" }
 
-# ---- Mots de passe (A CHANGER - idealement via ansible-vault) ----
+# ---- Mots de passe (A CHANGER - a mettre dans un vault) ----
 mysql_root_password: "MotDePasseRoot2024!"
 mysql_app_password: "MotDePasseApp2024!"
 mysql_db_name: "appdb"

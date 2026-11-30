@@ -4,6 +4,6 @@
 <body>
   <h1>Serveur {{ inventory_hostname }}</h1>
   <p>Site <strong>{{ item.server_name }}</strong> heberge sur {{ inventory_hostname }} ({{ ansible_host }}).</p>
-  <p>Service rendu par la repartition de charge HAProxy : {{ ip_lb }}</p>
+  <p>Domaine : {{ domain }} &mdash; serveur DNS : {{ ip_dns }}</p>
 </body>
 </html>

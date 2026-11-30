@@ -24,7 +24,7 @@
   roles:
     - dns
 
-- name: "Serveurs Web (Apache)"
+- name: "Serveur Web (Apache)"
   hosts: web
   tags: [web]
   roles:
@@ -36,6 +36,8 @@
   roles:
     - bdd
 
+# Le groupe [lb] est vide tant qu'aucune VM de repartition de charge n'existe :
+# ce play est simplement ignore par Ansible.
 - name: "Repartition de charge (HAProxy)"
   hosts: lb
   tags: [lb, haproxy]
