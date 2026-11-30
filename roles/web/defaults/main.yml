@@ -1,0 +1,4 @@
+---
+web_sites:
+  - { name: "site-principal", server_name: "www.labo.local", root: "/var/www/site-principal" }
+  - { name: "intranet",       server_name: "intranet.labo.local", root: "/var/www/intranet" }

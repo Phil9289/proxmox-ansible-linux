@@ -1,0 +1,50 @@
+---
+- name: Mettre a jour le cache APT
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Installer les paquets de base
+  ansible.builtin.apt:
+    name:
+      - vim
+      - curl
+      - wget
+      - htop
+      - net-tools
+      - chrony
+      - python3-pip
+      - ca-certificates
+    state: present
+
+- name: Definir le nom d'hote complet
+  ansible.builtin.hostname:
+    name: "{{ inventory_hostname }}.{{ domain }}"
+
+- name: Definir le fuseau horaire
+  community.general.timezone:
+    name: "{{ timezone }}"
+
+- name: Deployer /etc/hosts
+  ansible.builtin.template:
+    src: hosts.j2
+    dest: /etc/hosts
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: (Optionnel) Configurer l'adresse IP fixe via netplan
+  ansible.builtin.template:
+    src: netplan.j2
+    dest: /etc/netplan/01-netcfg.yaml
+    owner: root
+    group: root
+    mode: "0600"
+  when: configure_netplan | bool
+  notify: appliquer netplan
+
+- name: Activer et demarrer chrony
+  ansible.builtin.service:
+    name: chrony
+    state: started
+    enabled: true

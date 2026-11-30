@@ -1,0 +1,61 @@
+---
+# ============================================================
+#  Variables communes a tout le projet
+# ============================================================
+
+# ---- Reseau du projet ----
+domain: labo.local
+lab_network: 192.168.200.0/24
+lab_netmask: 255.255.255.0
+lab_broadcast: 192.168.200.255
+lab_gateway: 192.168.200.1
+lab_reverse_zone: "200.168.192.in-addr.arpa"
+
+# DNS : serveur du projet en 1er, DNS du cegep / public en renfort
+dns_forwarders:
+  - 8.8.8.8
+  - 8.8.4.4
+
+# ---- Plage DHCP ----
+dhcp_range_start: 192.168.200.100
+dhcp_range_end: 192.168.200.200
+
+# ---- Adresses des serveurs ----
+ip_ansible: 192.168.200.10
+ip_dhcp: 192.168.200.11
+ip_dns: 192.168.200.12
+ip_web1: 192.168.200.13
+ip_web2: 192.168.200.14
+ip_bdd: 192.168.200.15
+ip_backup: 192.168.200.16
+ip_lb: 192.168.200.20
+
+# ---- Inventaire logique (sert a generer /etc/hosts, la zone DNS et les baux fixes) ----
+lab_hosts:
+  - { name: "ansible", ip: "192.168.200.10" }
+  - { name: "dhcp",    ip: "192.168.200.11" }
+  - { name: "dns",     ip: "192.168.200.12" }
+  - { name: "web1",    ip: "192.168.200.13" }
+  - { name: "web2",    ip: "192.168.200.14" }
+  - { name: "bdd",     ip: "192.168.200.15" }
+  - { name: "backup",  ip: "192.168.200.16" }
+  - { name: "lb",      ip: "192.168.200.20" }
+
+# ---- Reservations DHCP (adresse fixe par adresse MAC) ----
+dhcp_reservations:
+  - { name: "dns",  mac: "52:54:00:aa:bb:01", ip: "192.168.200.12" }
+  - { name: "web1", mac: "52:54:00:aa:bb:02", ip: "192.168.200.13" }
+  - { name: "web2", mac: "52:54:00:aa:bb:03", ip: "192.168.200.14" }
+  - { name: "bdd",  mac: "52:54:00:aa:bb:04", ip: "192.168.200.15" }
+
+# ---- Mots de passe (A CHANGER - idealement via ansible-vault) ----
+mysql_root_password: "MotDePasseRoot2024!"
+mysql_app_password: "MotDePasseApp2024!"
+mysql_db_name: "appdb"
+mysql_db_user: "appuser"
+
+# ---- Fuseau horaire ----
+timezone: America/Toronto
+
+# ---- Mettre a true pour (re)configurer l'IP fixe via netplan ----
+configure_netplan: false

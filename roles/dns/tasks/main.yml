@@ -1,0 +1,52 @@
+---
+- name: Installer BIND9
+  ansible.builtin.apt:
+    name: [bind9, bind9utils, bind9-doc, dnsutils]
+    state: present
+    update_cache: true
+
+- name: Deployer named.conf.options (forwarders)
+  ansible.builtin.template:
+    src: named.conf.options.j2
+    dest: /etc/bind/named.conf.options
+    owner: root
+    group: bind
+    mode: "0644"
+  notify: redemarrer bind9
+
+- name: Deployer named.conf.local (zones)
+  ansible.builtin.template:
+    src: named.conf.local.j2
+    dest: /etc/bind/named.conf.local
+    owner: root
+    group: bind
+    mode: "0644"
+  notify: redemarrer bind9
+
+- name: Deployer la zone directe
+  ansible.builtin.template:
+    src: db.direct.j2
+    dest: "/etc/bind/db.{{ domain }}"
+    owner: root
+    group: bind
+    mode: "0644"
+  notify: redemarrer bind9
+
+- name: Deployer la zone inverse
+  ansible.builtin.template:
+    src: db.reverse.j2
+    dest: "/etc/bind/db.{{ lab_reverse_zone }}"
+    owner: root
+    group: bind
+    mode: "0644"
+  notify: redemarrer bind9
+
+- name: Verifier la configuration
+  ansible.builtin.command: named-checkconf
+  changed_when: false
+
+- name: Activer et demarrer BIND9
+  ansible.builtin.service:
+    name: bind9
+    state: started
+    enabled: true

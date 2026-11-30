@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>{{ item.server_name }}</title></head>
+<body>
+  <h1>Serveur {{ inventory_hostname }}</h1>
+  <p>Site <strong>{{ item.server_name }}</strong> heberge sur {{ inventory_hostname }} ({{ ansible_host }}).</p>
+  <p>Service rendu par la repartition de charge HAProxy : {{ ip_lb }}</p>
+</body>
+</html>

@@ -1,0 +1,14 @@
+<VirtualHost *:80>
+    ServerName {{ item.server_name }}
+    ServerAdmin admin@{{ domain }}
+    DocumentRoot {{ item.root }}
+
+    <Directory {{ item.root }}>
+        Options Indexes FollowSymLinks
+        AllowOverride All
+        Require all granted
+    </Directory>
+
+    ErrorLog ${APACHE_LOG_DIR}/{{ item.name }}-error.log
+    CustomLog ${APACHE_LOG_DIR}/{{ item.name }}-access.log combined
+</VirtualHost>

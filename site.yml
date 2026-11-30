@@ -1,0 +1,49 @@
+---
+# ============================================================
+#  Playbook principal du projet
+#  Usage :  ansible-playbook site.yml
+#           ansible-playbook site.yml --tags dns
+#           ansible-playbook site.yml -l web
+# ============================================================
+
+- name: "Base commune a tous les serveurs"
+  hosts: linux
+  tags: [common, base]
+  roles:
+    - common
+
+- name: "Serveur DHCP"
+  hosts: dhcp
+  tags: [dhcp]
+  roles:
+    - dhcp
+
+- name: "Serveur DNS"
+  hosts: dns
+  tags: [dns]
+  roles:
+    - dns
+
+- name: "Serveurs Web (Apache)"
+  hosts: web
+  tags: [web]
+  roles:
+    - web
+
+- name: "Serveur de base de donnees (MariaDB)"
+  hosts: bdd
+  tags: [bdd, mysql, mariadb]
+  roles:
+    - bdd
+
+- name: "Repartition de charge (HAProxy)"
+  hosts: lb
+  tags: [lb, haproxy]
+  roles:
+    - haproxy
+
+- name: "Sauvegarde des donnees"
+  hosts: backup
+  tags: [backup]
+  roles:
+    - backup

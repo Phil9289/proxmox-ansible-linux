@@ -1,0 +1,34 @@
+#!/bin/bash
+# ==========================================================
+#  Sauvegarde automatique - projet integration Linux
+#  - dump de la base MariaDB distante
+#  - archive des fichiers
+#  - purge des sauvegardes de plus de {{ backup_retention_days }} jours
+# ==========================================================
+set -euo pipefail
+
+DEST="{{ backup_dir }}"
+DATE=$(date +%Y-%m-%d_%H%M)
+RETENTION={{ backup_retention_days }}
+
+mkdir -p "$DEST"
+
+echo "[$(date)] Debut de la sauvegarde"
+
+# 1. Sauvegarde de la base de donnees
+if command -v mysqldump >/dev/null; then
+  mysqldump -h {{ ip_bdd }} -u backup -p'{{ mysql_app_password }}' \
+      --single-transaction --all-databases \
+      | gzip > "$DEST/bdd-$DATE.sql.gz"
+  echo "  -> base de donnees sauvegardee"
+fi
+
+# 2. Sauvegarde des fichiers (adapte les chemins selon tes besoins)
+tar czf "$DEST/fichiers-$DATE.tar.gz" /etc /home 2>/dev/null || true
+echo "  -> fichiers sauvegardes"
+
+# 3. Purge des anciennes sauvegardes
+find "$DEST" -type f -mtime +$RETENTION -delete
+echo "  -> purge des sauvegardes de plus de $RETENTION jours"
+
+echo "[$(date)] Sauvegarde terminee"

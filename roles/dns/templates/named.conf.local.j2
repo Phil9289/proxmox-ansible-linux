@@ -1,0 +1,11 @@
+zone "{{ domain }}" {
+    type master;
+    file "/etc/bind/db.{{ domain }}";
+    allow-transfer { {{ lab_network }}; };
+};
+
+zone "{{ lab_reverse_zone }}" {
+    type master;
+    file "/etc/bind/db.{{ lab_reverse_zone }}";
+    allow-transfer { {{ lab_network }}; };
+};

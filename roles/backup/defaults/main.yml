@@ -1,0 +1,5 @@
+---
+backup_dir: /srv/backup
+backup_retention_days: 7
+backup_cron_minute: "0"
+backup_cron_hour: "2"

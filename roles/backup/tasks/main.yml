@@ -1,0 +1,30 @@
+---
+- name: Installer les outils de sauvegarde
+  ansible.builtin.apt:
+    name: [rsync, tar, gzip, mysql-client]
+    state: present
+    update_cache: true
+
+- name: Creer le repertoire de sauvegarde
+  ansible.builtin.file:
+    path: "{{ backup_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Deployer le script de sauvegarde
+  ansible.builtin.template:
+    src: sauvegarde.sh.j2
+    dest: /usr/local/sbin/sauvegarde.sh
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Planifier la sauvegarde avec cron
+  ansible.builtin.cron:
+    name: "Sauvegarde automatique du projet"
+    minute: "{{ backup_cron_minute }}"
+    hour: "{{ backup_cron_hour }}"
+    job: "/usr/local/sbin/sauvegarde.sh >> /var/log/sauvegarde.log 2>&1"
+    user: root

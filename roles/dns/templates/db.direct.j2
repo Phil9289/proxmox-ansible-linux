@@ -1,0 +1,19 @@
+$TTL 86400
+@   IN  SOA ns1.{{ domain }}. admin.{{ domain }}. (
+        {{ ansible_date_time.date | replace('-','') }}01 ; Serial
+        3600       ; Refresh
+        1800       ; Retry
+        604800     ; Expire
+        86400 )    ; Minimum
+
+    IN  NS      ns1.{{ domain }}.
+    IN  A       {{ ip_dns }}
+
+ns1     IN  A   {{ ip_dns }}
+www     IN  A   {{ ip_lb }}
+web1    IN  A   {{ ip_web1 }}
+web2    IN  A   {{ ip_web2 }}
+
+{% for h in lab_hosts %}
+{{ h.name }}    IN  A   {{ h.ip }}
+{% endfor %}

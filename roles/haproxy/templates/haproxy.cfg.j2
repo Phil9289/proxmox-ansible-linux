@@ -1,0 +1,33 @@
+global
+    log /dev/log local0
+    maxconn 4096
+    daemon
+
+defaults
+    log     global
+    mode    http
+    option  httplog
+    option  dontlognull
+    retries 3
+    timeout connect 5s
+    timeout client  30s
+    timeout server  30s
+
+# --- Interface de statistiques ---
+listen stats
+    bind *:8404
+    stats enable
+    stats uri /stats
+    stats refresh 5s
+
+# --- Repartition de charge HTTP vers les serveurs web ---
+frontend http_front
+    bind *:80
+    default_backend web_servers
+
+backend web_servers
+    balance roundrobin
+    option httpchk GET /
+    http-check expect status 200
+    server web1 {{ ip_web1 }}:80 check
+    server web2 {{ ip_web2 }}:80 check

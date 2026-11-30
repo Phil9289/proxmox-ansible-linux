@@ -1,0 +1,22 @@
+# Ansible
+*.retry
+*.log
+.ansible/
+__pycache__/
+*.pyc
+
+# Éditeurs / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Secrets
+vault_pass.txt
+*.vault
+secrets.yml
+
+# Fichiers temporaires
+*.tmp
+*.swp
+*~

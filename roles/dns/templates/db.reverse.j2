@@ -1,0 +1,13 @@
+$TTL 86400
+@   IN  SOA ns1.{{ domain }}. admin.{{ domain }}. (
+        {{ ansible_date_time.date | replace('-','') }}01 ; Serial
+        3600
+        1800
+        604800
+        86400 )
+
+    IN  NS      ns1.{{ domain }}.
+
+{% for h in lab_hosts %}
+{{ h.ip.split('.')[-1] }}    IN  PTR  {{ h.name }}.{{ domain }}.
+{% endfor %}
