@@ -1,0 +1,7 @@
+---
+- name: Deploiement des serveurs Web (web et web2)
+  hosts: web
+  become: true
+  roles:
+    - common
+    - web_apache

@@ -1,0 +1,10 @@
+---
+- name: Redemarrer Apache2
+  ansible.builtin.service:
+    name: apache2
+    state: restarted
+
+- name: Redemarrer Rsync
+  ansible.builtin.service:
+    name: rsync
+    state: restarted

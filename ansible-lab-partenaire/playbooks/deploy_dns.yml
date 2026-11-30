@@ -1,0 +1,7 @@
+---
+- name: Deploiement du serveur DNS (BIND9)
+  hosts: dns
+  become: true
+  roles:
+    - common
+    - dns_bind9

@@ -1,0 +1,33 @@
+---
+- name: Installer le serveur ISC DHCP
+  ansible.builtin.apt:
+    name: isc-dhcp-server
+    state: present
+
+- name: Configurer l'interface d'ecoute IPv4
+  ansible.builtin.template:
+    src: isc-dhcp-server.j2
+    dest: /etc/default/isc-dhcp-server
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Redemarrer DHCP
+
+- name: Deployer la configuration /etc/dhcp/dhcpd.conf
+  ansible.builtin.template:
+    src: dhcpd.conf.j2
+    dest: /etc/dhcp/dhcpd.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Redemarrer DHCP
+
+- name: Verifier la syntaxe de dhcpd.conf
+  ansible.builtin.command: dhcpd -t -cf /etc/dhcp/dhcpd.conf
+  changed_when: false
+
+- name: Demarrer et activer isc-dhcp-server
+  ansible.builtin.service:
+    name: isc-dhcp-server
+    state: started
+    enabled: true

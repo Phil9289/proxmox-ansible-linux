@@ -1,0 +1,7 @@
+---
+- name: Deploiement du serveur Reverse Proxy / Load Balancer (Nginx)
+  hosts: proxy
+  become: true
+  roles:
+    - common
+    - proxy_nginx

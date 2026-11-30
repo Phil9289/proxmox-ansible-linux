@@ -1,0 +1,5 @@
+---
+- name: Recharger BIND9
+  ansible.builtin.service:
+    name: named
+    state: reloaded

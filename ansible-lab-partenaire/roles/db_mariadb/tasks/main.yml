@@ -1,0 +1,40 @@
+---
+- name: Installer MariaDB Server et python3-pymysql
+  ansible.builtin.apt:
+    name:
+      - mariadb-server
+      - python3-pymysql
+    state: present
+
+- name: Configurer l'ecoute reseau de MariaDB sur {{ mariadb_bind_address }}
+  ansible.builtin.template:
+    src: 99-custom-bind.cnf.j2
+    dest: /etc/mysql/mariadb.conf.d/99-custom-bind.cnf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Redemarrer MariaDB
+
+- name: Demarrer et activer MariaDB
+  ansible.builtin.service:
+    name: mariadb
+    state: started
+    enabled: true
+
+- name: Appliquer immediatement le redemarrage si la config reseau a change
+  ansible.builtin.meta: flush_handlers
+
+- name: Creer la base de donnees '{{ app_db_name }}'
+  community.mysql.mysql_db:
+    name: "{{ app_db_name }}"
+    state: present
+    login_unix_socket: /run/mysqld/mysqld.sock
+
+- name: Creer l'utilisateur '{{ app_db_user }}' autorise sur {{ sous_reseau_autorise }}
+  community.mysql.mysql_user:
+    name: "{{ app_db_user }}"
+    password: "{{ app_db_password }}"
+    host: "{{ sous_reseau_autorise }}"
+    priv: "{{ app_db_name }}.*:ALL"
+    state: present
+    login_unix_socket: /run/mysqld/mysqld.sock

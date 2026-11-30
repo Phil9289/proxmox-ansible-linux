@@ -1,0 +1,7 @@
+---
+- ansible.builtin.import_playbook: deploy_dns.yml
+- ansible.builtin.import_playbook: deploy_dhcp.yml
+- ansible.builtin.import_playbook: deploy_bdd.yml
+- ansible.builtin.import_playbook: deploy_web.yml
+- ansible.builtin.import_playbook: deploy_proxy.yml
+- ansible.builtin.import_playbook: deploy_backup.yml

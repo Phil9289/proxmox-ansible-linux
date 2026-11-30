@@ -1,0 +1,7 @@
+---
+- name: Deploiement du serveur de sauvegarde
+  hosts: backup
+  become: true
+  roles:
+    - common
+    - backup_server

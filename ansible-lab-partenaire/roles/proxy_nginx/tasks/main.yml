@@ -1,0 +1,37 @@
+---
+- name: Installer Nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+
+- name: Supprimer le site par defaut Nginx
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Recharger Nginx
+
+- name: Deployer la configuration Reverse Proxy / Load Balancer
+  ansible.builtin.template:
+    src: proxy_intranet.conf.j2
+    dest: "/etc/nginx/sites-available/{{ site_nom }}.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Recharger Nginx
+
+- name: Activer le site Reverse Proxy
+  ansible.builtin.file:
+    src: "/etc/nginx/sites-available/{{ site_nom }}.conf"
+    dest: "/etc/nginx/sites-enabled/{{ site_nom }}.conf"
+    state: link
+  notify: Recharger Nginx
+
+- name: Verifier la syntaxe Nginx
+  ansible.builtin.command: nginx -t
+  changed_when: false
+
+- name: Demarrer et activer Nginx
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true

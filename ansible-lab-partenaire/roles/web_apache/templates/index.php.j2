@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Portail {{ site_nom }}</title>
+</head>
+<body style="font-family: sans-serif; margin: 40px;">
+    <h1>Infrastructure deployee par Ansible</h1>
+    <p><strong>Hote :</strong> {{ inventory_hostname }}.{{ domaine_local }} ({{ ansible_host }})</p>
+    <p><strong>Environnement :</strong> {{ serveur_banniere_env }}</p>
+    <p><strong>OS detecte :</strong> {{ ansible_distribution }} {{ ansible_distribution_version }}</p>
+    <p><strong>Version PHP :</strong> <?php echo phpversion(); ?></p>
+</body>
+</html>

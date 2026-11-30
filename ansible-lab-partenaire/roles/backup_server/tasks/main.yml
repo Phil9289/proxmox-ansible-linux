@@ -1,0 +1,43 @@
+---
+- name: Installer les outils de sauvegarde (rsync, mariadb-client, cron)
+  ansible.builtin.apt:
+    name:
+      - rsync
+      - mariadb-client
+      - cron
+    state: present
+
+- name: Creer l'arborescence de sauvegarde ({{ backup_dir }})
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+  loop:
+    - "{{ backup_dir }}"
+    - "{{ backup_dir }}/bdd"
+    - "{{ backup_dir }}/web"
+
+- name: Deployer le script de sauvegarde automatisee
+  ansible.builtin.template:
+    src: backup_lab.sh.j2
+    dest: /usr/local/bin/backup_lab.sh
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Planifier la sauvegarde quotidienne a 02h00 via cron
+  ansible.builtin.cron:
+    name: "Sauvegarde quotidienne BDD et Web"
+    minute: "0"
+    hour: "2"
+    job: "/usr/local/bin/backup_lab.sh >> /var/log/backup_lab.log 2>&1"
+    user: root
+    state: present
+
+- name: S'assurer que le service cron est actif
+  ansible.builtin.service:
+    name: cron
+    state: started
+    enabled: true

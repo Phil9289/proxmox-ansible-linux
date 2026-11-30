@@ -1,0 +1,15 @@
+<VirtualHost *:{{ apache_port }}>
+    ServerName {{ site_nom }}
+    ServerAlias {{ inventory_hostname }}.{{ domaine_local }}
+    ServerAdmin {{ admin_email }}
+    DocumentRoot {{ racine_web }}
+
+    <Directory {{ racine_web }}>
+        Options -Indexes +FollowSymLinks
+        AllowOverride All
+        Require all granted
+    </Directory>
+
+    ErrorLog ${APACHE_LOG_DIR}/{{ site_nom }}_error.log
+    CustomLog ${APACHE_LOG_DIR}/{{ site_nom }}_access.log combined
+</VirtualHost>

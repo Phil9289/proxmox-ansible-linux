@@ -1,0 +1,11 @@
+---
+apache_port: 80
+site_nom: "intranet.lab.local"
+racine_web: "/var/www/intranet"
+admin_email: "webmaster@lab.local"
+apache_paquets:
+  - apache2
+  - php
+  - libapache2-mod-php
+  - php-mysql
+  - rsync
