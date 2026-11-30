@@ -1,45 +1,64 @@
 # Journal de bord
 
-> A remplir a **chaque seance de travail**. C'est la preuve du travail accompli
-> (critere 11 de la grille d'evaluation : documentation et journal des activites).
+> À remplir à **chaque séance de travail**. C'est la preuve du travail accompli
+> (critère 11 de la grille d'évaluation : documentation et journal des activités).
 
-## Modele d'entree
+## Modèle d'entrée
 
 ```
-### 2024-12-01 - Seance de travail (membre : ___)
+### AAAA-MM-JJ - Séance de travail (membres présents : ___)
 
-**Objectif de la seance :**
+**Objectif de la séance :**
 
-**Travail realise :**
+**Travail réalisé :**
 -
 
-**Difficultes rencontrees :**
+**Difficultés rencontrées :**
 -
 
-**A faire pour la prochaine seance :**
+**À faire pour la prochaine séance :**
 -
 ```
 
 ---
 
-### 2024-11-25 - Presentation du projet
+### 2026-11-25 - Présentation du projet
 
-**Objectif :** constitution de l'equipe, installation Proxmox, creation du depot GitHub.
+**Objectif :** constitution de l'équipe, installation Proxmox, création du dépôt GitHub.
 
-**Travail realise :**
-- Creation du depot GitHub, ajout des membres et de l'enseignant.
+**Travail réalisé :**
 - Installation de Proxmox sur la machine physique.
+- Création du dépôt GitHub `proxmox-ansible-linux`, ajout des membres et de l'enseignant.
+- Création du labo GNS3 (VM Ubuntu : dns, web, dhcp, mariadb, backup, desktop).
+- Pose des hostnames sur les VM.
 
-**Difficultes :** (a completer)
+**Difficultés rencontrées :**
+- Les VM du labo ne sont pas pontées au réseau du local : joignables seulement par la
+  console VNC de la VM GNS3.
 
-**A faire :** creation du board GitHub, repartition des taches.
+**À faire pour la prochaine séance :**
+- Rendre les VM accessibles (SSH) pour pouvoir les piloter avec Ansible.
 
 ---
 
-### 2024-11-30 - Mise en place du squelette Ansible
+### 2026-11-30 - SSH et début du playbook Ansible
 
-**Travail realise :**
-- Structure du depot (roles, inventaire, playbooks).
-- Roles `common`, `dhcp`, `dns`, `web`, `bdd`, `haproxy`, `backup`.
+**Objectif :** régler les problèmes SSH pour se connecter aux machines, puis commencer
+la construction du playbook Ansible.
 
-**A faire :** deploiement reel sur GNS3, tests de connectivite.
+**Travail réalisé :**
+- Installation d'`openssh-server` sur les VM du labo.
+- Résolution des problèmes de connexion SSH (accès aux machines depuis le serveur Ansible).
+- Mise en place de la structure Ansible dans le dépôt : inventaire, `site.yml`,
+  `group_vars/all.yml` et les rôles (`common`, `dhcp`, `dns`, `web`, `bdd`, `haproxy`,
+  `backup`).
+- Documentation du labo réel (`docs/06-Lab-GNS3-reel.md`).
+
+**Difficultés rencontrées :**
+- (à compléter : décrire le problème SSH exact et sa solution)
+
+**À faire pour la prochaine séance :**
+- Terminer le playbook et lancer le premier déploiement sur une machine de test.
+- Vérifier la connexion Ansible : `ansible all -m ping`.
+
+---
