@@ -7,12 +7,13 @@ Déploiement automatisé du labo GNS3 (Proxmox + hyperviseur) avec **Ansible**.
 
 | Membre | Rôle / responsabilité |
 |---|---|
-| Nom 1 | Infrastructure Proxmox + GNS3 |
-| Nom 2 | Ansible + serveurs DHCP / DNS |
-| Nom 3 | Web / BDD / sauvegarde |
-| Nom 4 | Documentation + présentation |
+| Membre 1 | Infrastructure Proxmox + GNS3, serveur Ansible, rôle `common`, DHCP, DNS |
+| Membre 2 | Web, MariaDB, répartition de charge, sauvegarde, client Desktop, documentation |
 
 Enseignant ajouté au dépôt avec droits en écriture.
+
+> Note : l'énoncé demande une équipe de 3 ou 4 étudiants ; ce projet est réalisé en
+> équipe de 2. À signaler à l'enseignant lors du suivi.
 
 ## Architecture réelle (labo GNS3)
 
