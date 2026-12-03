@@ -1,0 +1,12 @@
+#SPDX-License-Identifier: MIT-0
+---
+# handlers file for roles/web_apache
+- name: Redémarrer Apache2
+  ansible.builtin.service:
+    name: apache2
+    state: restarted
+
+- name: Redémarrer Rsync
+  ansible.builtin.service:
+    name: rsync
+    state: restarted

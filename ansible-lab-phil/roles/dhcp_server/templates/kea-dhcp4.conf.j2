@@ -1,0 +1,23 @@
+{
+  "Dhcp4": {
+    "interfaces-config": {
+      "interfaces": [ "{{ dhcp_interface }}" ],
+      "dhcp-socket-type": "raw"
+    },
+    "lease-database": { "type": "memfile", "lfc-interval": 3600 },
+    "valid-lifetime": {{ dhcp_default_lease_time }},
+    "max-valid-lifetime": {{ dhcp_max_lease_time }},
+    "subnet4": [
+      {
+        "id": 1,
+        "subnet": "{{ reseau_cidr }}",
+        "pools": [ { "pool": "{{ dhcp_range_start }} - {{ dhcp_range_end }}" } ],
+        "option-data": [
+          { "name": "routers", "data": "{{ passerelle_ip }}" },
+          { "name": "domain-name-servers", "data": "{{ dns_primaire_ip }}" },
+          { "name": "domain-name", "data": "{{ domaine_local }}" }
+        ]
+      }
+    ]
+  }
+}

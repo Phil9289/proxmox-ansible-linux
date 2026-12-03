@@ -1,0 +1,24 @@
+---
+- name: Installer le serveur DHCP Kea
+  ansible.builtin.apt:
+    name: kea-dhcp4-server
+    state: present
+
+- name: Déployer la configuration Kea DHCPv4
+  ansible.builtin.template:
+    src: kea-dhcp4.conf.j2
+    dest: /etc/kea/kea-dhcp4.conf
+    owner: root
+    group: _kea
+    mode: "0640"
+  notify: Redémarrer DHCP
+
+- name: Vérifier la syntaxe de la configuration Kea
+  ansible.builtin.command: kea-dhcp4 -t /etc/kea/kea-dhcp4.conf
+  changed_when: false
+
+- name: Démarrer et activer Kea DHCPv4
+  ansible.builtin.service:
+    name: kea-dhcp4-server
+    state: started
+    enabled: true

@@ -1,0 +1,7 @@
+#SPDX-License-Identifier: MIT-0
+---
+# handlers file for roles/proxy_nginx
+- name: Recharger Nginx
+  ansible.builtin.service:
+    name: nginx
+    state: reloaded
