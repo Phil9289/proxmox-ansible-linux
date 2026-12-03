@@ -1,0 +1,6 @@
+- name: Déploiement du serveur MariaDB
+  hosts: bdd
+  become: true
+  roles:
+    - common
+    - db_mariadb

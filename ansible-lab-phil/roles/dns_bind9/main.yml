@@ -1,0 +1,60 @@
+- name: Installer BIND9 et ses outils
+  ansible.builtin.apt:
+    name:
+      - bind9
+      - bind9utils
+    state: present
+
+- name: Déployer les options globales BIND9 (forwarders et récursion)
+  ansible.builtin.template:
+    src: named.conf.options.j2
+    dest: /etc/bind/named.conf.options
+    owner: root
+    group: bind
+    mode: "0644"
+  notify: Recharger BIND9
+
+- name: Déployer la configuration des zones locales (named.conf.local)
+  ansible.builtin.template:
+    src: named.conf.local.j2
+    dest: /etc/bind/named.conf.local
+    owner: root
+    group: bind
+    mode: "0644"
+  notify: Recharger BIND9
+
+- name: Déployer le fichier de zone directe ({{ domaine_local }})
+  ansible.builtin.template:
+    src: db.lab.local.j2
+    dest: "{{ zone_directe_fichier }}"
+    owner: root
+    group: bind
+    mode: "0644"
+  notify: Recharger BIND9
+
+- name: Déployer le fichier de zone inverse ({{ zone_inverse_nom }})
+  ansible.builtin.template:
+    src: db.50.168.192.j2
+    dest: "{{ zone_inverse_fichier }}"
+    owner: root
+    group: bind
+    mode: "0644"
+  notify: Recharger BIND9
+
+- name: Vérifier la validité de la configuration BIND9
+  ansible.builtin.command: named-checkconf
+  changed_when: false
+
+- name: Vérifier la syntaxe de la zone directe
+  ansible.builtin.command: "named-checkzone {{ domaine_local }} {{ zone_directe_fichier }}"
+  changed_when: false
+
+- name: Vérifier la syntaxe de la zone inverse
+  ansible.builtin.command: "named-checkzone {{ zone_inverse_nom }} {{ zone_inverse_fichier }}"
+  changed_when: false
+
+- name: Démarrer et activer le service named
+  ansible.builtin.service:
+    name: named
+    state: started
+    enabled: true

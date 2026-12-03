@@ -1,0 +1,15 @@
+$TTL    604800
+@       IN      SOA     dns.{{ domaine_local }}. admin.{{ domaine_local }}. (
+                        {{ dns_serial }} ; Serial
+                        604800         ; Refresh
+                        86400          ; Retry
+                        2419200        ; Expire
+                        604800 )       ; Negative Cache TTL
+;
+@       IN      NS      dns.{{ domaine_local }}.
+{% for host in enregistrements_a %}
+{{ host.nom.ljust(15) }} IN      A       {{ host.ip }}
+{% endfor %}
+{% for cname in enregistrements_cname %}
+{{ cname.alias.ljust(15) }} IN      CNAME   {{ cname.cible }}.{{ domaine_local }}.
+{% endfor %}

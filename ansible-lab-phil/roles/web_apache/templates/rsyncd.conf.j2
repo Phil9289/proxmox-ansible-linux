@@ -1,0 +1,11 @@
+uid = www-data
+gid = www-data
+use chroot = yes
+read only = yes
+
+[web_intranet]
+    path = {{ racine_web }}
+    comment = Fichiers web intranet pour backup
+    hosts allow = {{ backup_ip }}
+    hosts deny = *
+

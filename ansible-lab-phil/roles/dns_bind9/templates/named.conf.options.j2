@@ -1,0 +1,11 @@
+options {
+    directory "/var/cache/bind";
+    listen-on { any; };
+    allow-query { localhost; {{ reseau_cidr }}; };
+    recursion yes;
+    forwarders {
+        192.219.64.7;
+        192.168.50.1;
+    };
+    dnssec-validation auto;
+};
