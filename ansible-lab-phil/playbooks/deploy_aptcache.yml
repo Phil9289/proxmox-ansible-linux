@@ -1,0 +1,24 @@
+---
+# ===========================================================================
+# deploy_aptcache.yml - le cache de paquets partage du labo.
+#
+# A LANCER EN PREMIER (voir site.yml) : les autres machines doivent pouvoir s'y
+# connecter avant de commencer a installer quoi que ce soit.
+#
+# CE QUE CA CHANGE, CONCRETEMENT
+# ------------------------------
+# Sans cache : 10 machines qui installent les memes paquets = 10 fois le meme
+# telechargement depuis Internet. Avec le cache : 1 seul telechargement, les 9
+# autres machines le recoivent du labo. La deuxieme installation d'une grosse
+# suite (Wazuh, par exemple) passe de ~20 minutes a ~1 minute.
+#
+# AU CEGEP : le cache est encore plus utile, parce que le reseau y est rapide.
+# Le premier telechargement est vite fait, et tout le reste suit immediatement.
+# ===========================================================================
+
+- name: "Cache de paquets du labo (apt-cacher-ng)"
+  # Une seule machine est concernee : celle du groupe [aptcache] (le proxy .108).
+  hosts: aptcache
+  become: true
+  roles:
+    - apt_cache

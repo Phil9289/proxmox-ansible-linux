@@ -1,0 +1,18 @@
+---
+# Parametres du role apt_cache.
+#
+# APT-CACHER-NG, EN DEUX PHRASES
+# ------------------------------
+# C'est un service qui garde sur son disque les paquets .deb deja telecharges.
+# Les autres machines du labo passent par lui : le premier qui demande un paquet
+# le telecharge pour de vrai, et tous les suivants le recoivent depuis le labo,
+# sans ressortir sur Internet. Installer Wazuh sur 10 machines ne telecharge
+# donc plus 10 fois les memes centaines de Mo, mais une seule fois.
+
+# Adresse et port du service. Les valeurs de reference sont dans
+# inventory/group_vars/all.yml : c'est la qu'on change de machine si besoin.
+apt_cache_port: 3142
+
+# Taille maximale accordee au cache. Au-dela, apt-cacher-ng purgera les paquets
+# les plus anciens tout seul. 2 Go suffisent tres largement pour ce labo.
+apt_cache_disque_go: 2

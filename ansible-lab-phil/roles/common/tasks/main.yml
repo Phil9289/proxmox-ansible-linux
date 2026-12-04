@@ -9,12 +9,31 @@
     line: "127.0.1.1 {{ inventory_hostname }}.{{ domaine_local }} {{ inventory_hostname }}"
     state: present
 
+- name: Faire passer apt par le cache de paquets du labo
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/99cache-labo
+    mode: "0644"
+    content: |
+      // Fichier ecrit par Ansible (role common). Ne pas modifier a la main.
+      //
+      // Tous les telechargements de paquets passent par le cache du labo.
+      // Le premier qui demande un paquet le telecharge vraiment ; les suivants
+      // le recoivent depuis le labo, sans ressortir sur Internet.
+      //
+      // Cette machine n'HEBERGE PAS le cache : elle s'en sert.
+      Acquire::http::Proxy "http://{{ apt_cache_ip }}:{{ apt_cache_port }}";
+  when: ansible_host != apt_cache_ip
+  # when = ne pas appliquer cette tache sur la machine qui heberge le cache :
+  # elle se servirait elle-meme, ce qui n'a aucun sens et peut bloquer apt.
+
 - name: Mettre à jour le cache APT et installer les utilitaires de base
   ansible.builtin.apt:
     name: "{{ paquets_communs }}"
     state: present
     update_cache: true
     cache_valid_time: 3600
+  # Cette tache vient justement APRES celle du dessus : par defaut, Ansible
+  # execute les taches dans l'ordre du fichier. L'ordre a donc son importance ici.
 
 - name: Configurer le fuseau horaire du serveur
   community.general.timezone:

@@ -1,0 +1,80 @@
+---
+# ===========================================================================
+# roles/apt_cache/tasks/main.yml - installe le cache de paquets du labo.
+#
+# S'applique a UNE seule machine : celle du groupe [aptcache] (le proxy .108).
+# Les autres machines ne font que s'y connecter : leur configuration est ecrite
+# par le role common, pour qu'aucune machine ne soit oubliee.
+# ===========================================================================
+
+- name: Installer apt-cacher-ng (le service qui garde les paquets telecharges)
+  ansible.builtin.apt:
+    name: apt-cacher-ng
+    state: present
+    update_cache: true
+  notify: Redemarrer apt-cacher-ng
+  # Attention a l'ordre : cette tache utilise apt SANS passer par le cache
+  # lui-meme. C'est indispensable, sinon la machine essaierait de se servir
+  # elle-meme avant d'avoir installe le service : un cercle vicieux.
+
+- name: Ecrire la configuration du labo (taille du cache, journal des acces)
+  ansible.builtin.copy:
+    dest: /etc/apt-cacher-ng/zz-labo.conf
+    mode: "0644"
+    content: |
+      # Fichier ecrit par Ansible (role apt_cache). Ne pas modifier a la main.
+      #
+      # Ou sont ranges les paquets telecharges : laissé à la valeur du paquet
+      # (CacheDir est deja defini dans acng.conf).
+      #
+      # On ne pose QUE ce qui manque a la configuration du paquet, et en
+      # respectant strictement les noms d'options.
+      #
+      # ExThreshold : taille maximale du cache, en MEGAOCTETS et SANS UNITE.
+      #   "2G" est refuse ("trailing garbage: G") et le service ne demarre pas.
+      #
+      # Ce qu'il ne faut PAS mettre ici, piege rencontre pour de vrai :
+      #   LogFile : cette option N'EXISTE PAS. Le nom correct est LogDir, et il
+      #             designe un DOSSIER, pas un fichier. Avec LogFile, le service
+      #             echoue en boucle sur "Error reading main options, terminating."
+      #             et systemd abandonne apres 5 essais (start-limit-hit).
+      #   CacheDir : deja defini dans acng.conf, inutile de le repeter.
+      ExThreshold: {{ (apt_cache_disque_go | int) * 1024 }}
+  notify: Redemarrer apt-cacher-ng
+  # notify = redemarrer le service SEULEMENT si ce fichier a change.
+  # C'est le principe du handler : on ne redemarre pas un service pour rien.
+
+- name: Demarrer le service et l'activer au demarrage de la machine
+  ansible.builtin.systemd:
+    name: apt-cacher-ng
+    state: started
+    enabled: true
+  # enabled = lance au demarrage. Sans cela, le cache disparait a chaque
+  # redemarrage du labo et les machines retombent sur Internet en silence.
+
+- name: Verifier que le service ecoute sur son port
+  ansible.builtin.wait_for:
+    port: "{{ apt_cache_port }}"
+    host: 127.0.0.1
+    timeout: 30
+  # wait_for attend que le port reponde vraiment, au lieu de supposer que le
+  # service a demarre parce que systemd l'a dit.
+
+- name: Se presenter en tant que cache du labo (page d'accueil du service)
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ apt_cache_port }}/acng-report.html"
+    status_code: [200, 401]
+    return_content: false
+  changed_when: false
+  failed_when: false
+  register: page_cache
+  # On interroge sa page d'etat. Le code 200 prouve que le service repond
+  # vraiment. failed_when: false = si cette verification echoue, ce n'est pas
+  # une raison d'arreter, on veut d'abord voir le reste.
+
+- name: Afficher l'etat du cache
+  ansible.builtin.debug:
+    msg: >-
+      Cache de paquets actif sur {{ apt_cache_ip }}:{{ apt_cache_port }}.
+      Page d'etat : code {{ page_cache.status | default('?') }}.
+      Taille du cache : {{ apt_cache_disque_go }} Go maximum.

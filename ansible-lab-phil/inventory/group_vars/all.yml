@@ -25,3 +25,10 @@ paquets_communs:
   - net-tools
   - dnsutils
   - htop
+
+# --- Cache de paquets du labo (apt-cacher-ng) ---
+# Machine qui heberge le cache et port d'ecoute. Toutes les autres machines y
+# font passer leurs telechargements de paquets : le premier telechargement d'un
+# paquet se fait une fois, les suivants viennent du labo. Voir role apt_cache.
+apt_cache_ip: "192.168.50.108"
+apt_cache_port: 3142
