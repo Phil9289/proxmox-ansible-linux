@@ -1,0 +1,54 @@
+---
+# ===========================================================================
+# roles/promtail/tasks/main.yml - envoie les journaux de chaque machine a Loki.
+#
+# S'applique aux 9 machines du labo. Une seule ligne de playbook, comme pour
+# l'agent Wazuh : c'est la force d'Ansible.
+#
+# Ce que le role fait, en trois gestes :
+#   1. installer Promtail depuis le depot Grafana (le meme que Loki)
+#   2. lui dire quelles journaux lire et OU les envoyer
+#   3. demarrer le service et verifier qu'il tourne
+# ===========================================================================
+
+- name: Installer la cle du depot Grafana
+  ansible.builtin.get_url:
+    url: "https://apt.grafana.com/gpg.key"
+    dest: /usr/share/keyrings/grafana.gpg
+    mode: "0644"
+
+- name: Declarer le depot Grafana (Promtail y vit aussi)
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/usr/share/keyrings/grafana.gpg] https://apt.grafana.com stable main"
+    filename: grafana
+    state: present
+
+- name: Installer Promtail
+  ansible.builtin.apt:
+    name: promtail
+    state: present
+    update_cache: true
+
+- name: Ecrire la configuration de Promtail
+  ansible.builtin.template:
+    src: promtail-config.yml.j2
+    dest: /etc/promtail/config.yml
+    mode: "0644"
+  notify: Redemarrer Promtail
+
+- name: Demarrer Promtail et l'activer au demarrage
+  ansible.builtin.systemd:
+    name: promtail
+    enabled: true
+    state: started
+
+- name: Verifier que Promtail tourne
+  ansible.builtin.command:
+    cmd: systemctl is-active promtail
+  register: etat_promtail
+  changed_when: false
+  failed_when: etat_promtail.stdout | trim != "active"
+
+- name: Afficher le resultat pour cette machine
+  ansible.builtin.debug:
+    msg: "{{ inventory_hostname }} : Promtail {{ etat_promtail.stdout | trim }}, envoi vers {{ supervision_ip }}:{{ loki_port }}"

@@ -1,0 +1,14 @@
+---
+# Handlers du role grafana_loki.
+# Un handler ne s'execute QUE si une tache qui le declare a reellement change
+# quelque chose : on ne redemarre pas un service pour rien.
+
+- name: Redemarrer Loki
+  ansible.builtin.systemd:
+    name: loki
+    state: restarted
+
+- name: Redemarrer Grafana
+  ansible.builtin.systemd:
+    name: grafana-server
+    state: restarted

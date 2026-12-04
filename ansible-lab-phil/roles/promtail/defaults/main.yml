@@ -1,0 +1,10 @@
+---
+# Parametres du role promtail.
+#
+# Promtail est le petit programme qui vit sur CHAQUE machine du labo, lit ses
+# journaux en continu et les pousse vers Loki. Sans lui, Loki serait vide :
+# il ne va jamais chercher les logs lui-meme.
+
+# Adresse du collecteur, definie dans group_vars/all.yml.
+supervision_ip: "192.168.50.109"
+loki_port: 3100

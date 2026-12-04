@@ -1,0 +1,31 @@
+---
+# Parametres du role grafana_loki.
+#
+# CE QUE FAIT CE ROLE, EN DEUX PHRASES
+# ------------------------------------
+# Loki garde les journaux de toutes les machines du labo dans un endroit unique,
+# avec un index qui permet de les chercher vite. Grafana est l'ecran web qui
+# dessine et permet de fouiller ces journaux.
+#
+# Pourquoi pas Elasticsearch ni la suite Elastic : trop lourds pour un labo de
+# 10 machines. Loki est concu exactement pour ce cas : peu de memoire, stockage
+# sur le disque local, pas de cluster a gerer.
+
+# Adresse du collecteur. La valeur de reference est dans group_vars/all.yml :
+# c'est la VM du groupe [supervision], ancienne VM SIEM, ramenee a 4 Go.
+supervision_ip: "192.168.50.109"
+
+# Ports. 3100 = l'API de Loki (la ou Promtail envoie les journaux).
+# 3000 = l'interface web de Grafana, celle que tu ouvriras dans le navigateur.
+loki_port: 3100
+grafana_port: 3000
+
+# Combien de jours garder les journaux. Au-dela, Loki supprime tout seul :
+# le disque ne se remplit pas silencieusement.
+retention_jours: 14
+
+# Utilisateur et mot de passe de l'interface Grafana, crees a l'installation.
+# ATTENTION : ces valeurs sont pour le labo. Ne jamais utiliser un mot de passe
+# reel ici : ce fichier part sur GitHub.
+grafana_admin: "admin"
+grafana_mdp: "CHANGE_MOI"

@@ -32,3 +32,9 @@ paquets_communs:
 # paquet se fait une fois, les suivants viennent du labo. Voir role apt_cache.
 apt_cache_ip: "192.168.50.108"
 apt_cache_port: 3142
+
+# --- Supervision (Loki + Grafana) ---
+# Le collecteur des journaux : Loki y stocke, Grafana y affiche. C'est la meme
+# machine que la VM du groupe [siem], reaffectee. Promtail est installe sur les
+# 9 machines du labo pour leur envoyer leurs journaux. Voir role grafana_loki.
+supervision_ip: "192.168.50.109"

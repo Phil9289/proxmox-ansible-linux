@@ -1,0 +1,5 @@
+---
+- name: Redemarrer Promtail
+  ansible.builtin.systemd:
+    name: promtail
+    state: restarted
