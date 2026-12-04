@@ -1,0 +1,26 @@
+---
+# Parametres du role poste_client.
+#
+# POURQUOI CE ROLE EXISTE
+# -----------------------
+# Les 9 autres machines sont des serveurs : console texte, SSH, rien d'autre.
+# Le poste desktop, lui, doit etre un CLIENT : ton enonce le decrit comme un
+# Ubuntu Desktop, ou l'on ouvre les sites web dans un navigateur graphique.
+# Or l'image utilisee est une image SERVEUR : elle n'a ni affichage, ni
+# navigateur. Ce role comble exactement cet ecart.
+
+# Second compte utilisateur sur le poste, en plus de osboxes.
+# Son mot de passe est celui du labo : a changer si le labo sort de la maison.
+utilisateur_2: "etudiant"
+utilisateur_2_mdp: "etudiant"
+
+# Bureau LEGER et navigateur qui s'installe comme un paquet normal.
+#   xfce4    : bureau complet mais econome (~250 Mo), parfait pour 4 Go
+#   epiphany : navigateur GNOME Web, installe par apt (~30 Mo)
+# A NE PAS PRENDRE : Firefox sur Ubuntu 26.10 est un paquet "snap", qui
+# demanderait snapd, un demon de plus et un telechargement separe.
+paquets_bureau:
+  - xfce4
+  - xfce4-terminal
+  - lightdm
+  - epiphany-browser
