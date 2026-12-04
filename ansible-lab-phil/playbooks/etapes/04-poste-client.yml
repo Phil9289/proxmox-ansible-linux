@@ -1,0 +1,20 @@
+---
+# ===========================================================================
+# 04-poste-client.yml - SEGMENT 4 : le poste desktop devient un vrai client.
+#
+# CE QUE FAIT CE SEGMENT
+#   - installe un bureau leger (xfce4) et un navigateur (epiphany)
+#   - cree le second compte utilisateur
+#   - active la session graphique
+#
+# CIBLE : la seule machine desktop, pas les 9 serveurs.
+#
+# C'EST LE PLUS GROS SEGMENT EN TAILLE DE TELECHARGEMENT (~300 Mo), et c'est
+# pour ca qu'il merite son propre segment : on ne veut pas le rejouer chaque
+# fois qu'on touche au DNS. Il passe par le cache de paquets du segment 2.
+#
+# PREREQUIS : le segment 1 (acces) doit avoir tourne, sinon Ansible ne peut
+# pas se connecter au poste — c'est exactement l'erreur qui a eu lieu.
+# ===========================================================================
+
+- ansible.builtin.import_playbook: ../deploy_poste_client.yml

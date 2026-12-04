@@ -1,0 +1,13 @@
+# Fichiers qui ne doivent JAMAIS partir sur GitHub.
+#
+# inventory/group_vars/secrets.yml contient le mot de passe du labo, utilise
+# uniquement pour la toute premiere connexion d'Ansible a une machine neuve.
+# Le depot est public : un mot de passe n'y a pas sa place, meme celui, connu
+# de tous, de l'image osboxes.
+inventory/group_vars/secrets.yml
+inventory/group_vars/vault.yml
+
+# Fichiers de travail locaux
+*.retry
+*.log
+.ansible/

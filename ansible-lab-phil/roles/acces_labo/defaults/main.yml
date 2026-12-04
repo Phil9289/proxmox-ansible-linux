@@ -1,0 +1,17 @@
+---
+# Parametres du role acces_labo.
+
+# Le compte present sur toutes les machines du labo (compte de l'image osboxes).
+compte_labo: "osboxes"
+
+# LE MOT DE PASSE DE PREMIERE CONNEXION
+# -------------------------------------
+# Il ne sert QUE la toute premiere fois, quand la cle du controleur n'est pas
+# encore sur la machine. Une fois la cle posee, Ansible ne s'authentifie plus
+# que par cle et cette valeur n'est plus utilisee.
+#
+# La valeur de reference vit dans inventory/group_vars/secrets.yml, qui n'est
+# PAS versionne (voir .gitignore) : un mot de passe ne part pas sur GitHub.
+# Le defaut ci-dessous est celui, public, de l'image osboxes : il permet au
+# projet de fonctionner a la maison sans fichier de secrets.
+mot_de_passe_labo: "{{ vault_mot_de_passe_labo | default('osboxes.org') }}"

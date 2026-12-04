@@ -1,0 +1,32 @@
+---
+# ===========================================================================
+# 03-services.yml - SEGMENT 3 : les services du cours.
+#
+# CE QUE FAIT CE SEGMENT : il enchaîne les playbooks de service, sans rien
+# reecrire. Chacun garde son fichier, donc chacun reste lancable seul :
+#
+#   ansible-playbook playbooks/deploy_dns.yml        le DNS seulement
+#   ansible-playbook playbooks/deploy_bdd.yml        la base de donnees seulement
+#
+# POURQUOI UN SEGMENT QUI N'EST QU'UNE LISTE D'IMPORTS
+#   L'interet est de pouvoir dire "je deploie les services" d'un seul geste,
+#   tout en gardant la possibilite d'en deployer un seul. Un fichier par
+#   responsabilite, et un chef d'orchestre qui les appelle : c'est ce qui
+#   isole les pannes. Un DNS casse ne doit pas empecher la base de donnees
+#   de se deployer.
+#
+# ORDRE DES SERVICES, ET POURQUOI
+#   1. dns     : les autres machines resolvent les noms par lui
+#   2. dhcp    : il distribue les adresses du reseau interne
+#   3. bdd     : la base, dont le site web depend
+#   4. web     : le serveur Apache, qui lit la base
+#   5. proxy   : Nginx devant les serveurs web
+#   6. backup  : les sauvegardes, qui copient ce que les autres produisent
+# ===========================================================================
+
+- ansible.builtin.import_playbook: ../deploy_dns.yml
+- ansible.builtin.import_playbook: ../deploy_dhcp.yml
+- ansible.builtin.import_playbook: ../deploy_bdd.yml
+- ansible.builtin.import_playbook: ../deploy_web.yml
+- ansible.builtin.import_playbook: ../deploy_proxy.yml
+- ansible.builtin.import_playbook: ../deploy_backup.yml

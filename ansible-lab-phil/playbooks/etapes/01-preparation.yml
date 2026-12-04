@@ -1,0 +1,30 @@
+---
+# ===========================================================================
+# 01-preparation.yml - SEGMENT 1 : rendre toutes les machines accessibles.
+#
+# CE QUE FAIT CE SEGMENT
+#   - verifie que chaque machine repond
+#   - pose la cle SSH du controleur sur chaque machine
+#   - autorise sudo sans mot de passe sur chaque machine
+#   - pose la configuration commune : nom d'hote, /etc/hosts, fuseau horaire,
+#     resolv.conf vers le DNS interne
+#
+# POURQUOI IL EST TOUJOURS LE PREMIER
+#   Sans lui, aucun autre segment ne peut travailler : les segments suivants
+#   s'authentifient par CLE, pas par mot de passe.
+#
+# PREMIERE FOIS SUR UNE MACHINE NEUVE
+#   La cle n'existe pas encore : il faut donc donner le mot de passe.
+#     ansible-playbook playbooks/etapes/01-preparation.yml --ask-pass
+#   Ensuite, plus jamais besoin de mot de passe.
+#
+# CIBLE : le groupe [labo] = les 9 machines du cours + le poste desktop.
+# ===========================================================================
+
+- name: "ETAPE 1 - Preparation : acces et configuration commune"
+  hosts: labo
+  become: true
+  gather_facts: true
+  roles:
+    - acces_labo
+    - common

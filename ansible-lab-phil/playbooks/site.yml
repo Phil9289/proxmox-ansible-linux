@@ -1,9 +1,31 @@
-# Le cache de paquets passe EN PREMIER : les machines qui suivent s'en servent.
-# Effet : un seul telechargement par paquet pour tout le labo au lieu d'un par machine.
-- ansible.builtin.import_playbook: deploy_aptcache.yml
-- ansible.builtin.import_playbook: deploy_dns.yml
-- ansible.builtin.import_playbook: deploy_dhcp.yml
-- ansible.builtin.import_playbook: deploy_bdd.yml
-- ansible.builtin.import_playbook: deploy_web.yml
-- ansible.builtin.import_playbook: deploy_proxy.yml
-- ansible.builtin.import_playbook: deploy_backup.yml
+---
+# ===========================================================================
+# site.yml - le deploiement complet du labo, etape par etape.
+#
+# PRINCIPE : ce fichier n'implemente RIEN. Il enchaine cinq segments nommes,
+# chacun etant un fichier a part entiere, lancable seul. Un probleme se voit
+# donc tout de suite et reste enferme dans son segment.
+#
+#   ETAPE 1 - preparation    acces par cle et sudo, configuration commune
+#   ETAPE 2 - reseau         cache de paquets, configuration reseau
+#   ETAPE 3 - services       dns, dhcp, bdd, web, proxy, backup
+#   ETAPE 4 - poste-client   bureau, navigateur, second compte
+#   ETAPE 5 - supervision    Loki + Grafana + Promtail
+#
+# LANCER UN SEUL SEGMENT, POUR DEPANNER :
+#   ansible-playbook playbooks/etapes/03-services.yml
+#
+# PREMIERE FOIS SUR DES MACHINES NEUVES, quand la cle n'est pas encore posee :
+#   ansible-playbook playbooks/site.yml --ask-pass
+#
+# CE QUI N'EST PAS ICI, ET C'EST VOLONTAIRE :
+#   - destroy-config.yml  : defait les segments 2 a 5, a lancer a la main
+#   - destroy-machines.sh : remet les disques a l'image de base, cote GNS3
+#   - deploy_siem.yml     : le SIEM Wazuh, en attente d'une decision
+# ===========================================================================
+
+- ansible.builtin.import_playbook: etapes/01-preparation.yml
+- ansible.builtin.import_playbook: etapes/02-reseau.yml
+- ansible.builtin.import_playbook: etapes/03-services.yml
+- ansible.builtin.import_playbook: etapes/04-poste-client.yml
+- ansible.builtin.import_playbook: etapes/05-supervision.yml

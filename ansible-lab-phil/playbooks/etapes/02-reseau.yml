@@ -1,0 +1,35 @@
+---
+# ===========================================================================
+# 02-reseau.yml - SEGMENT 2 : le reseau du labo.
+#
+# CE QUE FAIT CE SEGMENT
+#   - installe le cache de paquets (apt-cacher-ng) sur le proxy
+#   - fait passer toutes les autres machines par ce cache
+#
+# POURQUOI EN PREMIER DANS LES SEGMENTS DE SERVICE
+#   Tous les segments suivants installent des paquets. S'ils passent par le
+#   cache, chaque paquet n'est telecharge qu'UNE fois pour tout le labo, au
+#   lieu d'une fois par machine. C'est ce qui a fait passer une installation
+#   de Wazuh de 20 minutes a quelques minutes.
+#
+# CONTENU : deux plays, dans cet ordre
+#   1. le cache, sur la machine du groupe [aptcache] (.108)
+#   2. la configuration client, sur TOUTES les machines du labo
+#
+# A SAVOIR : les adresses fixes par role (netplan) viendront se ranger ici,
+# c'est leur place — elles appartiennent au reseau, pas aux services.
+# ===========================================================================
+
+- name: "ETAPE 2a - Reseau : le cache de paquets du labo"
+  hosts: aptcache
+  become: true
+  roles:
+    - apt_cache
+
+- name: "ETAPE 2b - Reseau : faire passer toutes les machines par le cache"
+  hosts: labo
+  become: true
+  roles:
+    - common
+  # Le role common ecrit /etc/apt/apt.conf.d/99cache-labo sur chaque machine,
+  # sauf sur celle qui heberge le cache (elle ne se sert pas elle-meme).

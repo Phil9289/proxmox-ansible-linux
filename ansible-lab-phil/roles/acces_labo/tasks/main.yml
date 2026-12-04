@@ -1,0 +1,61 @@
+---
+# ===========================================================================
+# roles/acces_labo - poser l'acces Ansible sur CHAQUE machine du labo.
+#
+# POURQUOI CE ROLE EXISTE
+# -----------------------
+# Le deploiement du poste desktop a echoue avec "Permission denied" : la cle du
+# controleur et l'autorisation sudo n'avaient ete posees que sur les 8 serveurs,
+# par un script lance a la main. Le poste, lui, n'avait jamais ete prepare.
+#
+# Ce role remplace ce script : il s'applique a TOUTES les machines de
+# l'inventaire, donc une machine ajoutee demain est preparee automatiquement.
+# C'est le premier segment du projet, et il doit toujours tourner en premier.
+#
+# PREMIERE CONNEXION : quand la cle n'est pas encore sur la machine, Ansible
+# doit s'authentifier par MOT DE PASSE. Le playbook qui utilise ce role le fait
+# donc avec --ask-pass, une seule fois, avant que la cle prenne le relais.
+# ===========================================================================
+
+- name: Verifier que la machine repond avant tout
+  ansible.builtin.wait_for_connection:
+    timeout: 20
+  # Si une machine ne repond pas, on veut le savoir IMMEDIATEMENT et avec son
+  # nom, plutot qu'au milieu d'un deploiement de vingt minutes.
+
+- name: Relever la cle publique du controleur
+  ansible.builtin.set_fact:
+    cle_publique_controleur: "{{ lookup('file', '~/.ssh/id_ed25519.pub') }}"
+
+- name: Poser la cle du controleur sur la machine
+  ansible.posix.authorized_key:
+    user: "{{ compte_labo }}"
+    key: "{{ cle_publique_controleur }}"
+    state: present
+  # Idempotent : si la cle est deja la, cette tache affiche "ok" et n'ecrit rien.
+
+- name: Autoriser ce compte a utiliser sudo sans mot de passe
+  ansible.builtin.copy:
+    dest: "/etc/sudoers.d/{{ compte_labo }}"
+    mode: "0440"
+    content: |
+      # Ecrit par Ansible (role acces_labo).
+      {{ compte_labo }} ALL=(ALL) NOPASSWD: ALL
+    validate: "visudo -cf %s"
+  # validate : Ansible fait verifier le fichier par visudo AVANT de le mettre
+  # en place. C'est la securite la plus importante de ce role : un fichier
+  # sudoers casse rendrait sudo inutilisable sur la machine, donc l'acces
+  # perdu — et il faudrait repasser par la console.
+
+- name: Verifier que sudo fonctionne sans mot de passe
+  ansible.builtin.command:
+    cmd: sudo -n true
+  changed_when: false
+  failed_when: false
+  register: test_sudo
+
+- name: Afficher l'etat de l'acces pour cette machine
+  ansible.builtin.debug:
+    msg: >-
+      {{ inventory_hostname }} ({{ ansible_host }}) : cle posee,
+      sudo sans mot de passe {{ 'OK' if test_sudo.rc == 0 else 'A VERIFIER' }}

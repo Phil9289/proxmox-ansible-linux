@@ -1,0 +1,232 @@
+---
+# ===========================================================================
+# destroy-config.yml - SEGMENT "remise a zero" : defait les segments 2 a 5.
+#
+# A NE JAMAIS mettre dans site.yml. C'est un playbook a lancer a la main.
+#
+# CE QU'IL DETRUIT, PAR SEGMENT
+#   segment 5 : Loki, Grafana, Promtail et leurs donnees
+#   segment 4 : le bureau du poste, le navigateur, le second compte
+#   segment 3 : dns, dhcp, bdd, web, proxy, backup et leurs donnees
+#   segment 2 : le cache de paquets et la configuration client
+#
+# CE QU'IL NE TOUCHE PAS, VOLONTAIREMENT (c'est le segment 1)
+#   - SSH, la cle du controleur et l'autorisation sudo  (sinon plus d'acces)
+#   - la configuration reseau et les adresses           (sinon les machines
+#     perdent leur IP et il faut repasser par les consoles)
+#   - le compte osboxes et son dossier
+#   - le controleur Ansible lui-meme
+#
+# CONSEQUENCE UTILE : apres un destroy-config, on relance site.yml et tout se
+# redeploie, sans jamais toucher a une console.
+#
+# UTILISATION
+#   ansible-playbook playbooks/destroy-config.yml --check                simulation
+#   ansible-playbook playbooks/destroy-config.yml --limit dns --check    un seul hote
+#   ansible-playbook playbooks/destroy-config.yml -e confirm_destroy=oui pour de vrai
+# ===========================================================================
+
+- name: "Garde-fou : refuser d'effacer sans confirmation explicite"
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Verifier que la confirmation a ete donnee
+      ansible.builtin.assert:
+        that:
+          - confirm_destroy is defined
+          - confirm_destroy | string | lower == "oui"
+        fail_msg: >-
+          Refus d'effacer. Ce playbook detruit les services et les donnees du labo.
+          Relancez-le avec  -e confirm_destroy=oui
+        success_msg: "Confirmation recue : la remise a zero est autorisee."
+      run_once: true
+
+- name: "SEGMENT 5 - Detruire la supervision (Loki, Grafana, Promtail)"
+  hosts: labo:supervision
+  become: true
+  tasks:
+    - name: Arreter les services de supervision
+      ansible.builtin.systemd:
+        name: "{{ item }}"
+        state: stopped
+        enabled: false
+      loop:
+        - loki
+        - grafana-server
+        - promtail
+      failed_when: false
+
+    - name: Desinstaller les paquets de supervision
+      ansible.builtin.apt:
+        name:
+          - loki
+          - grafana
+          - promtail
+        state: absent
+        purge: true
+        autoremove: true
+      failed_when: false
+
+    - name: Effacer les donnees de supervision
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /var/lib/loki
+        - /var/lib/grafana
+        - /etc/loki
+        - /etc/promtail
+        - /etc/grafana/provisioning/datasources/loki.yml
+        - /etc/apt/sources.list.d/grafana.list
+
+- name: "SEGMENT 4 - Detruire le poste client graphique"
+  hosts: desktop
+  become: true
+  tasks:
+    - name: Arreter la session graphique
+      ansible.builtin.systemd:
+        name: lightdm
+        state: stopped
+        enabled: false
+      failed_when: false
+
+    - name: Retirer le second compte utilisateur
+      ansible.builtin.user:
+        name: "{{ utilisateur_2 | default('etudiant') }}"
+        state: absent
+        remove: true
+        force: true
+      failed_when: false
+
+    - name: Desinstaller le bureau et le navigateur
+      ansible.builtin.apt:
+        name: "{{ paquets_bureau | default(['xfce4', 'xfce4-terminal', 'lightdm', 'epiphany-browser']) }}"
+        state: absent
+        purge: true
+        autoremove: true
+      failed_when: false
+
+    - name: Effacer la trace du compte secondaire dans sudoers
+      ansible.builtin.file:
+        path: "/etc/sudoers.d/{{ utilisateur_2 | default('etudiant') }}"
+        state: absent
+
+- name: "SEGMENT 3 - Detruire les services du cours"
+  hosts: infrastructure
+  become: true
+  tasks:
+    - name: Arreter et desactiver les services, s'ils sont presents
+      ansible.builtin.systemd:
+        name: "{{ item }}"
+        state: stopped
+        enabled: false
+      loop:
+        - bind9
+        - named
+        - kea-dhcp4-server
+        - isc-dhcp-server
+        - mariadb
+        - apache2
+        - nginx
+        - rsync
+      failed_when: false
+
+    - name: Desinstaller les paquets avec leur configuration
+      ansible.builtin.apt:
+        name:
+          - bind9
+          - bind9utils
+          - kea-dhcp4-server
+          - kea-common
+          - mariadb-server
+          - python3-pymysql
+          - apache2
+          - libapache2-mod-php
+          - php
+          - php-mysql
+          - nginx
+          - rsync
+        state: absent
+        purge: true
+        autoremove: true
+      failed_when: false
+
+    - name: Effacer les donnees produites par le deploiement
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /var/lib/mysql
+        - /var/www/intranet
+        - /srv/backups
+        - /etc/bind
+        - /etc/kea
+        - /etc/rsyncd.conf
+        - /usr/local/bin/backup_lab.sh
+        - /var/log/backup_lab.log
+        - /etc/nginx/sites-enabled/intranet.lab.local.conf
+        - /etc/apache2/sites-enabled/intranet.lab.local.conf
+
+    - name: Retirer la tache planifiee de sauvegarde
+      ansible.builtin.cron:
+        name: "Sauvegarde quotidienne BDD et Web"
+        state: absent
+      failed_when: false
+
+- name: "SEGMENT 2 - Detruire le cache de paquets"
+  hosts: labo
+  become: true
+  tasks:
+    - name: Retirer la configuration client du cache
+      ansible.builtin.file:
+        path: /etc/apt/apt.conf.d/99cache-labo
+        state: absent
+
+    - name: Arreter le cache la ou il tourne
+      ansible.builtin.systemd:
+        name: apt-cacher-ng
+        state: stopped
+        enabled: false
+      failed_when: false
+
+    - name: Desinstaller le cache et effacer ses paquets
+      ansible.builtin.apt:
+        name: apt-cacher-ng
+        state: absent
+        purge: true
+        autoremove: true
+      failed_when: false
+
+    - name: Effacer les paquets gardes en cache
+      ansible.builtin.file:
+        path: /var/cache/apt-cacher-ng
+        state: absent
+      failed_when: false
+
+- name: "Verification finale : que reste-t-il ?"
+  hosts: labo
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Verifier qu'il ne reste rien des services
+      ansible.builtin.shell:
+        cmd: |
+          set -e
+          restes=""
+          for s in bind9 named kea-dhcp4-server mariadb apache2 nginx loki grafana-server promtail apt-cacher-ng lightdm; do
+            systemctl is-active "$s" >/dev/null 2>&1 && restes="$restes $s"
+          done
+          for d in /var/lib/mysql /srv/backups /var/lib/loki /var/lib/grafana /var/cache/apt-cacher-ng; do
+            [ -d "$d" ] && restes="$restes $d"
+          done
+          if [ -n "$restes" ]; then echo "RESTE:$restes"; exit 1; fi
+          echo "PROPRE"
+      register: controle
+      changed_when: false
+      failed_when: false
+
+    - name: Rappeler que l'acces a ete preserve
+      ansible.builtin.debug:
+        msg: >-
+          {{ inventory_hostname }} : {{ controle.stdout }} |
+          acces (cle + sudo) et adresse IP conserves : le segment 1 n'est pas detruit.
