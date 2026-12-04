@@ -1,0 +1,11 @@
+---
+# Parametres du role wazuh_agent.
+# L'adresse du gestionnaire, elle, est definie dans inventory/group_vars/all.yml
+# (variable wazuh_manager_ip) : c'est la meme pour tous les agents.
+
+# Depot officiel Wazuh
+wazuh_depot_url: "https://packages.wazuh.com/4.x/apt/"
+wazuh_depot_cle: "https://packages.wazuh.com/key/GPG-KEY-WAZUH"
+
+# Groupe d'agents : permet de regrouper les machines dans le tableau de bord
+wazuh_groupe_agents: "labo"

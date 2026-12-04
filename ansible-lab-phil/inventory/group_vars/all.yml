@@ -4,6 +4,12 @@ reseau_cidr: "192.168.50.0/24"
 # Adapter si ta passerelle est 192.168.50.254
 passerelle_ip: "192.168.50.1"
 dns_primaire_ip: "192.168.50.100"
+
+# --- SIEM Wazuh ---
+# Adresse du serveur Wazuh (VM dediee du labo, voir le groupe [siem] de l'inventaire)
+wazuh_manager_ip: "192.168.50.109"
+# Nombre d'agents qui doivent remonter : les 9 VM du labo (groupe [labo])
+wazuh_agents_attendus: 9
 bdd_ip: "192.168.50.104"
 backup_ip: "192.168.50.105"
 proxy_ip: "192.168.50.108"

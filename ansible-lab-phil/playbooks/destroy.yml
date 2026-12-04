@@ -1,0 +1,122 @@
+---
+# ===========================================================================
+# destroy.yml - remet le labo a zero : desinstalle les services, efface les
+#               donnees, sans jamais toucher a l'acces aux machines.
+#
+# A NE JAMAIS inclure dans site.yml. C'est un playbook a lancer a la main.
+#
+# Ce qu'il NE touche PAS, volontairement :
+#   - SSH et les cles du compte osboxes   (sinon plus moyen de se connecter)
+#   - la configuration reseau / netplan   (sinon les machines perdent leur IP)
+#   - le compte osboxes et son dossier    (c'est l'utilisateur du cours)
+# Consequence utile : apres un destroy, on relance site.yml et tout se redeploie.
+# Le controleur Ansible (192.168.50.101) n'est pas dans l'inventaire : il survit
+# donc a la remise a zero, avec ansible, git et les cles installees.
+#
+# Utilisation :
+#   ansible-playbook playbooks/destroy.yml --check                     simulation
+#   ansible-playbook playbooks/destroy.yml --limit dns --check         un seul hote
+#   ansible-playbook playbooks/destroy.yml -e confirm_destroy=oui      pour de vrai
+# ===========================================================================
+
+- name: "Garde-fou : refuser d'effacer sans confirmation explicite"
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Vérifier que la confirmation a été donnée
+      ansible.builtin.assert:
+        that:
+          - confirm_destroy is defined
+          - confirm_destroy | string | lower == "oui"
+        fail_msg: >-
+          Refus d'effacer. Ce playbook détruit les services et les données du labo.
+          Relancez-le avec  -e confirm_destroy=oui
+        success_msg: "Confirmation reçue : la remise à zéro est autorisée."
+      run_once: true
+
+- name: "Arrêter et désinstaller les services du labo"
+  hosts: all
+  become: true
+  tasks:
+
+    - name: Arrêter et désactiver les services, s'ils sont présents
+      ansible.builtin.systemd:
+        name: "{{ item }}"
+        state: stopped
+        enabled: false
+      loop:
+        - bind9
+        - named
+        - kea-dhcp4-server
+        - isc-dhcp-server
+        - mariadb
+        - apache2
+        - nginx
+        - rsync
+        - cron
+      failed_when: false
+
+    - name: Désinstaller les paquets avec leur configuration
+      ansible.builtin.apt:
+        name:
+          - bind9
+          - bind9utils
+          - kea-dhcp4-server
+          - kea-common
+          - mariadb-server
+          - python3-pymysql
+          - apache2
+          - libapache2-mod-php
+          - php
+          - php-mysql
+          - nginx
+          - rsync
+        state: absent
+        purge: true
+        autoremove: true
+      failed_when: false
+
+    - name: Effacer les données produites par le déploiement
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /var/lib/mysql
+        - "{{ racine_web | default('/var/www/intranet') }}"
+        - /srv/backups
+        - /etc/bind
+        - /etc/kea
+        - /etc/mariadb/mariadb.conf.d/99-custom-bind.cnf
+        - /etc/rsyncd.conf
+        - /usr/local/bin/backup_lab.sh
+        - /var/log/backup_lab.log
+        - "/etc/nginx/sites-available/{{ site_nom | default('intranet.lab.local') }}.conf"
+        - "/etc/nginx/sites-enabled/{{ site_nom | default('intranet.lab.local') }}.conf"
+        - "/etc/apache2/sites-available/{{ site_nom | default('intranet.lab.local') }}.conf"
+        - "/etc/apache2/sites-enabled/{{ site_nom | default('intranet.lab.local') }}.conf"
+
+    - name: Retirer la tâche planifiée de sauvegarde
+      ansible.builtin.cron:
+        name: "Sauvegarde quotidienne BDD et Web"
+        state: absent
+      failed_when: false
+
+    - name: Vérifier qu'il ne reste rien des services du labo
+      ansible.builtin.shell:
+        cmd: |
+          set -e
+          restes=""
+          for s in bind9 named kea-dhcp4-server mariadb apache2 nginx; do
+            systemctl is-active "$s" >/dev/null 2>&1 && restes="$restes $s"
+          done
+          [ -d /var/lib/mysql ] && restes="$restes /var/lib/mysql"
+          [ -d /srv/backups ]   && restes="$restes /srv/backups"
+          if [ -n "$restes" ]; then echo "RESTE:$restes"; exit 1; fi
+          echo "PROPRE"
+      register: controle
+      changed_when: false
+      failed_when: false
+
+    - name: Afficher le résultat de la remise à zéro
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} : {{ controle.stdout }}"

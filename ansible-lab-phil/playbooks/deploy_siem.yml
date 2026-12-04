@@ -1,0 +1,103 @@
+---
+# ===========================================================================
+# deploy_siem.yml - installe un SIEM (Wazuh) sur le labo.
+#
+# COMMENT LIRE UN PLAYBOOK ANSIBLE
+# --------------------------------
+# Une playbook est une liste de "plays". Chaque play repond a trois questions :
+#   hosts:   SUR QUELLES MACHINES agir  (un groupe de inventory/hosts.ini)
+#   become:  en root ou non             (true = via sudo)
+#   roles:/tasks: QUE FAIRE             (la suite des actions)
+#
+# Vocabulaire que tu croiseras :
+#   roles:      un dossier de taches reutilisables -> roles/<nom>/tasks/main.yml
+#   tasks:      la liste des actions : un "name" (ce qui s'affiche) + un module
+#   register:   range le resultat de la tache dans une variable, pour s'en servir plus loin
+#   assert:     echoue VOLONTAIREMENT si la condition est fausse : un controle de qualite
+#   loop:       repete la meme tache sur une liste de valeurs
+#   gather_facts: (defaut true) Ansible interroge d'abord la machine (systeme, adresses...)
+#
+# Un module Ansible est IDEMPOTENT : rejoue, il ne refait pas ce qui est deja fait et
+# affiche "ok" au lieu de "changed". C'est ce qui rend un playbook rejouable sans risque.
+#
+# COMMANDES
+# ---------
+#   ansible-playbook playbooks/deploy_siem.yml --syntax-check   verifie l'ecriture
+#   ansible-playbook playbooks/deploy_siem.yml --check          simulation, ne modifie rien
+#   ansible-playbook playbooks/deploy_siem.yml                  execution reelle
+#   ansible-playbook playbooks/deploy_siem.yml --limit siem     une seule machine
+#
+# CE FICHIER FAIT, DANS L'ORDRE
+# ----------------------------
+#   play 1 : le SERVEUR Wazuh, sur la VM dediee (groupe [siem])
+#   play 2 : l'AGENT Wazuh, sur les 9 machines du labo (groupe [labo])
+#   play 3 : la VERIFICATION que les agents sont bien enregistres
+# ===========================================================================
+
+- name: "SIEM Wazuh - serveur (gestionnaire, indexeur, tableau de bord)"
+  # "name" ne sert qu'a l'affichage. Prends toujours un nom qui dit ce que fait le play.
+  hosts: siem
+  # Le groupe [siem] ne contient qu'une machine : 192.168.50.109.
+  # C'est elle qui heberge les trois composants de Wazuh.
+  become: true
+  # become = toutes les taches de ce play passent en root via sudo.
+  # Wazuh s'installe dans /var/ossec et cree des services systemd : root est necessaire.
+  # Cela suppose que sudo ne demande PAS de mot de passe sur cette machine.
+  roles:
+    - common
+    # "common" est un role deja existant du projet : nom d'hote, /etc/hosts, fuseau
+    # horaire, paquets de base. On le reapplique ici pour que la nouvelle VM soit au
+    # meme standard que les autres. C'est la force des roles : ecrits une fois,
+    # appliques partout de la meme facon.
+    - wazuh_server
+    # "wazuh_server" : telecharge l'installeur officiel de Wazuh et l'execute.
+    # Le detail des taches est dans roles/wazuh_server/tasks/main.yml
+
+- name: "SIEM Wazuh - agent sur chaque machine du labo"
+  hosts: labo
+  # [labo] = les 7 machines de service (dns, web, web2, dhcp, bdd, backup, proxy)
+  #        + le controleur (192.168.50.101) + le poste client (192.168.50.150)
+  #        = les 9 machines qui doivent remonter leurs journaux au SIEM.
+  become: true
+  roles:
+    - wazuh_agent
+    # UNE ligne pour 9 machines. C'est tout l'interet d'Ansible : la meme
+    # configuration, ecrite une seule fois, appliquee a toutes les machines.
+    # Detail dans roles/wazuh_agent/tasks/main.yml
+
+- name: "SIEM Wazuh - verification : les agents sont-ils enregistres ?"
+  hosts: siem
+  become: true
+  gather_facts: false
+  # inutile d'interroger la machine ici : on ne fait qu'une lecture.
+  tasks:
+    - name: Lister les agents enregistres aupres du gestionnaire
+      ansible.builtin.command:
+        cmd: /var/ossec/bin/manage_agents -l
+      register: agents_enregistres
+      # register = on garde la sortie de la commande dans une variable nommee.
+      changed_when: false
+      # Une commande qui ne fait que LIRE n'est jamais un "changement". Sans cette
+      # ligne, Ansible compterait "changed" et l'idempotence serait faussee.
+
+    - name: Compter les agents declares
+      ansible.builtin.set_fact:
+        nombre_agents: "{{ agents_enregistres.stdout | regex_findall('ID: ') | length }}"
+      # set_fact = fabriquer une variable a partir d'autre chose. Ici : compter combien
+      # de fois "ID: " apparait dans la sortie. regex_findall renvoie la liste des
+      # correspondances, | length en donne le nombre.
+
+    - name: Afficher le nombre d'agents trouves
+      ansible.builtin.debug:
+        msg: "Agents enregistres : {{ nombre_agents }} (attendu : {{ wazuh_agents_attendus }})"
+      # debug = afficher un message, pour suivre l'execution.
+
+    - name: Verifier qu'il ne manque aucun agent
+      ansible.builtin.assert:
+        that:
+          - nombre_agents | int >= wazuh_agents_attendus | int
+        fail_msg: "Moins d'agents enregistres que prevu - regarder /var/ossec/logs/ossec.log"
+        success_msg: "Tous les agents attendus sont enregistres aupres du gestionnaire."
+      # assert = le controle final. Si la condition est fausse, le playbook ECHOUE.
+      # C'est volontaire : un echec clair vaut mieux qu'un "termine" trompeur.
+      # "| int" convertit le texte en nombre avant de comparer.

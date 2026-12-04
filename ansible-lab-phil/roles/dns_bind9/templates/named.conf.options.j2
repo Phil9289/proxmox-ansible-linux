@@ -4,7 +4,9 @@ options {
     allow-query { localhost; {{ reseau_cidr }}; };
     recursion yes;
     forwarders {
-        192.219.64.7;
+        # Uniquement le routeur du labo : present au cégep comme a la maison.
+        # 192.219.64.7 (DNS du cégep) a ete retire -- injoignable hors du reseau
+        # du cégep, il faisait echouer toute resolution.
         192.168.50.1;
     };
     dnssec-validation auto;
