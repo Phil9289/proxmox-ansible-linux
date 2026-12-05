@@ -1,0 +1,89 @@
+---
+# ===========================================================================
+# kuma-sondes.yml - cree le compte admin d'Uptime Kuma, les sondes et
+# l'alerte qui declenche la reparation de web et web2.
+#   ansible-playbook playbooks/uptime-kuma.yml          (installe Kuma)
+#   ansible-playbook playbooks/reparation-installer.yml (service + collection)
+#   ansible-playbook playbooks/kuma-sondes.yml          (demande le mot de passe)
+# ===========================================================================
+- name: "Uptime Kuma - compte, alerte et sondes"
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars_files:
+    - ../inventory/group_vars/all.yml
+  vars_prompt:
+    - name: kuma_mdp
+      prompt: "Mot de passe du compte admin de Kuma (6 caracteres ou plus, avec lettres et chiffres)"
+      private: true
+  vars:
+    kuma: "http://{{ supervision_ip }}:3001"
+    jeton: "{{ lookup('ansible.builtin.file', lookup('ansible.builtin.env', 'HOME') ~ '/.config/reparation-jeton').split() | first }}"
+  module_defaults:
+    goodolclint.uptime_kuma.uptime_kuma_notification: &acces
+      api_url: "http://{{ supervision_ip }}:3001"
+      api_username: admin
+      api_password: "{{ kuma_mdp }}"
+    goodolclint.uptime_kuma.uptime_kuma_monitor: *acces
+  tasks:
+    - name: Creer le compte admin (seulement au premier lancement)
+      goodolclint.uptime_kuma.uptime_kuma_setup:
+        api_url: "{{ kuma }}"
+        username: admin
+        password: "{{ kuma_mdp }}"
+
+    - name: "Alerte : appeler le service de reparation du controleur"
+      goodolclint.uptime_kuma.uptime_kuma_notification:
+        name: reparation
+        notification_type: webhook
+        notification_config:
+          webhookURL: "http://192.168.50.101:5000/"
+          webhookContentType: json
+          webhookAdditionalHeaders: "{{ {'X-Jeton': jeton} | to_json }}"
+
+    # Verification toutes les 20 s (minimum de Kuma). Seules web et web2 ont l'alerte.
+    - name: Sondes des serveurs web (avec reparation automatique)
+      goodolclint.uptime_kuma.uptime_kuma_monitor:
+        name: "{{ item.nom }}"
+        monitor_type: http
+        url: "http://{{ item.ip }}/"
+        interval: 20
+        retry_interval: 20
+        max_retries: 0
+        timeout: 10
+        notification_names: [reparation]
+      loop: "{{ infra_noeuds | selectattr('nom', 'in', ['web', 'web2']) | list }}"
+      loop_control:
+        label: "{{ item.nom }}"
+
+    - name: Sonde du proxy
+      goodolclint.uptime_kuma.uptime_kuma_monitor:
+        name: proxy
+        monitor_type: http
+        url: "http://{{ proxy_ip }}/"
+        interval: 20
+
+    - name: Sonde du DNS
+      goodolclint.uptime_kuma.uptime_kuma_monitor:
+        name: dns
+        monitor_type: dns
+        hostname: "intranet.{{ domaine_local }}"
+        dns_resolve_server: "{{ dns_primaire_ip }}"
+        dns_resolve_type: A
+
+    - name: Sonde de la base de donnees
+      goodolclint.uptime_kuma.uptime_kuma_monitor:
+        name: bdd
+        monitor_type: port
+        hostname: "{{ bdd_ip }}"
+        port: 3306
+
+    - name: Ping des autres machines
+      goodolclint.uptime_kuma.uptime_kuma_monitor:
+        name: "{{ item.nom }}"
+        monitor_type: ping
+        hostname: "{{ item.ip }}"
+      loop: "{{ infra_noeuds | selectattr('nom', 'in', ['dhcp', 'backup']) | list }}"
+      loop_control:
+        label: "{{ item.nom }}"

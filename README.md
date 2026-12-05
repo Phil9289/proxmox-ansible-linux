@@ -59,10 +59,33 @@ Facultatif, avec Internet : `ansible-playbook playbooks/interfaces.yml`
 |---|---|
 | Site web (par le proxy) | http://192.168.50.108 |
 | Grafana (admin / admin la premiere fois) | http://192.168.50.109:3000 |
-| Uptime Kuma (compte cree a la premiere visite) | http://192.168.50.109:3001 |
+| Uptime Kuma (compte `admin`, mot de passe choisi au lancement de `kuma-sondes.yml`) | http://192.168.50.109:3001 |
 | Semaphore (d'abord `sudo creer-admin-semaphore` sur siem) | http://192.168.50.109:3002 |
 
 Ces pages se voient depuis le reseau du labo, par exemple avec le navigateur du poste desktop.
+
+## Surveillance et reparation automatique (demonstration)
+
+Uptime Kuma verifie `web` et `web2` toutes les 20 secondes. En cas de panne, il appelle
+un petit service sur `ansible`, qui lance `playbooks/reparer.yml` : redemarrer Apache,
+sinon demarrer la VM, sinon la detruire et la reconstruire.
+
+Installation, une seule fois (avec Internet) :
+
+```bash
+ansible-playbook playbooks/uptime-kuma.yml
+ansible-playbook playbooks/reparation-installer.yml
+ansible-playbook playbooks/kuma-sondes.yml
+```
+
+| Je veux | Commande (sur ansible) |
+|---|---|
+| voir la reparation en direct | `tail -f ~/reparation.log` |
+| mettre la reparation en pause | `touch ~/reparation.pause` |
+| la reactiver | `rm ~/reparation.pause` |
+| reparer a la main | `ansible-playbook playbooks/reparer.yml -e cible=web` |
+
+Mettre en pause avant de lancer soi-meme une destruction ou une reconstruction.
 
 ## Installer au cegep
 
