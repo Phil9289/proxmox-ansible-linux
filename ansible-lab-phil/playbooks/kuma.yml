@@ -1,7 +1,7 @@
 ---
 # ===========================================================================
 # kuma.yml - cree la machine kuma (.110) et y installe Uptime Kuma 2.
-# La machine part de l'image verif-claude-kuma.qcow2, ou Docker et Uptime Kuma sont
+# La machine part de l'image verif-claude-kuma-v2.qcow2, ou Docker et Uptime Kuma sont
 # deja la : rien n'est telecharge. Avec une image ordinaire, il faut Internet.
 #   ansible-playbook playbooks/kuma.yml
 # Ensuite : reparation-installer.yml puis kuma-sondes.yml
