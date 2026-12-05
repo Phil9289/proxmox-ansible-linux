@@ -43,6 +43,12 @@ gns3_projet: "labo-ecole"
 gns3_image: "verif-claude-serveur-v2.qcow2"       # serveurs, sans bureau
 pause_demarrage: 5                  # secondes entre deux demarrages de VM
 
+# --- Processeurs : choisis selon la machine qui heberge GNS3 ---
+# gns3_coeurs = nombre de processeurs donnes a la VM GNS3 (20 a la maison)
+# Ex. sur un autre ordinateur : -e gns3_coeurs=6
+gns3_coeurs: 20
+vcpu_serveur: "{{ 2 if gns3_coeurs | int >= 8 else 1 }}"   # par serveur
+
 # --- Les machines a creer dans GNS3 ---
 # mac  : doit rester la meme (c'est avec elle que VyOS donne l'adresse IP)
 # port : port du commutateur (0 = VyOS, 1 = controleur Ansible)
@@ -50,13 +56,13 @@ pause_demarrage: 5                  # secondes entre deux demarrages de VM
 controleur_mac: "0c:7d:ed:b7:00:00"
 
 infra_noeuds:
-  - { nom: "dns", ip: "192.168.50.100", mac: "0c:65:26:36:00:00", port: 2, ram: 1536, cpus: 2, x: 300, y: 0, symbole: "server" }
-  - { nom: "web", ip: "192.168.50.102", mac: "0c:91:e5:ed:00:00", port: 3, ram: 1536, cpus: 2, x: -350, y: 150, symbole: "server" }
-  - { nom: "dhcp", ip: "192.168.50.103", mac: "0c:6c:fa:75:00:00", port: 4, ram: 1536, cpus: 2, x: -150, y: 200, symbole: "server" }
-  - { nom: "bdd", ip: "192.168.50.104", mac: "0c:46:e9:97:00:00", port: 5, ram: 2048, cpus: 2, x: -250, y: 180, symbole: "server" }
-  - { nom: "backup", ip: "192.168.50.105", mac: "0c:75:2d:c9:00:00", port: 6, ram: 1536, cpus: 2, x: 250, y: 150, symbole: "server" }
-  - { nom: "web2", ip: "192.168.50.107", mac: "0c:08:22:36:00:00", port: 7, ram: 1536, cpus: 2, x: 50, y: 210, symbole: "server" }
-  - { nom: "proxy", ip: "192.168.50.108", mac: "0c:a5:36:62:00:00", port: 8, ram: 1536, cpus: 2, x: -50, y: 210, symbole: "server" }
+  - { nom: "dns", ip: "192.168.50.100", mac: "0c:65:26:36:00:00", port: 2, ram: 1536, cpus: "{{ vcpu_serveur }}", x: 300, y: 0, symbole: "server" }
+  - { nom: "web", ip: "192.168.50.102", mac: "0c:91:e5:ed:00:00", port: 3, ram: 1536, cpus: "{{ vcpu_serveur }}", x: -350, y: 150, symbole: "server" }
+  - { nom: "dhcp", ip: "192.168.50.103", mac: "0c:6c:fa:75:00:00", port: 4, ram: 1536, cpus: "{{ vcpu_serveur }}", x: -150, y: 200, symbole: "server" }
+  - { nom: "bdd", ip: "192.168.50.104", mac: "0c:46:e9:97:00:00", port: 5, ram: 2048, cpus: "{{ vcpu_serveur }}", x: -250, y: 180, symbole: "server" }
+  - { nom: "backup", ip: "192.168.50.105", mac: "0c:75:2d:c9:00:00", port: 6, ram: 1536, cpus: "{{ vcpu_serveur }}", x: 250, y: 150, symbole: "server" }
+  - { nom: "web2", ip: "192.168.50.107", mac: "0c:08:22:36:00:00", port: 7, ram: 1536, cpus: "{{ vcpu_serveur }}", x: 50, y: 210, symbole: "server" }
+  - { nom: "proxy", ip: "192.168.50.108", mac: "0c:a5:36:62:00:00", port: 8, ram: 1536, cpus: "{{ vcpu_serveur }}", x: -50, y: 210, symbole: "server" }
   - { nom: "desktop", ip: "192.168.50.150", mac: "0c:c2:99:79:00:00", port: 9, ram: 3072, cpus: 2, x: -400, y: 0, symbole: "computer", image: "verif-claude-bureau-v2.qcow2" }
 
 # Ajoute plus tard par mini-siem.yml
