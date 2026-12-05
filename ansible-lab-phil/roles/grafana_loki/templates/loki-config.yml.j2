@@ -38,9 +38,10 @@ schema_config:
 limits_config:
   # Duree de conservation : passe ce delai, Loki supprime les lignes tout seul.
   retention_period: {{ retention_jours }}d
-  rejection_sample: 0
 
 compactor:
   working_directory: /var/lib/loki/compactor
   # Suppression reelle des vieux journaux, pas seulement leur masquage.
-  deletion_enabled: true
+  # Loki 3 : noms des options de conservation.
+  retention_enabled: true
+  delete_request_store: filesystem

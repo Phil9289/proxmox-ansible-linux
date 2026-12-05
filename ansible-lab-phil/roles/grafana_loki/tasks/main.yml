@@ -49,6 +49,21 @@
     mode: "0644"
   notify: Redemarrer Loki
 
+- name: Creer le dossier de donnees de Loki
+  ansible.builtin.file:
+    path: /var/lib/loki
+    state: directory
+    owner: loki
+    mode: "0750"
+  notify: Redemarrer Loki
+
+- name: Verifier la configuration de Loki avant de demarrer
+  ansible.builtin.command: loki -config.file /etc/loki/config.yml -verify-config
+  changed_when: false
+
+- name: Appliquer les redemarrages en attente
+  ansible.builtin.meta: flush_handlers
+
 - name: Demarrer Loki et l'activer au demarrage
   ansible.builtin.systemd:
     name: loki
