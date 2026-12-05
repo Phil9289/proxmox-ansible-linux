@@ -43,6 +43,8 @@
   ansible.builtin.user:
     name: "{{ utilisateur_2 }}"
     password: "{{ utilisateur_2_mdp | password_hash('sha512') }}"
+    # Le hachage change a chaque calcul : sans ceci, la tache est toujours "changed".
+    update_password: on_create
     shell: /bin/bash
     create_home: true
     groups: sudo
