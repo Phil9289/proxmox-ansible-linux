@@ -41,7 +41,7 @@
       symbol: ":/symbols/classic/{{ item.symbole }}.svg"
       x: "{{ item.x }}"
       y: "{{ item.y }}"
-      console_type: telnet
+      console_type: "{{ 'vnc' if item.symbole == 'computer' else 'telnet' }}"
       properties:
         hda_disk_image: "{{ gns3_image }}"
         hda_disk_interface: virtio
