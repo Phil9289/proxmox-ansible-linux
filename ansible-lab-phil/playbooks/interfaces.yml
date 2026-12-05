@@ -15,9 +15,11 @@
   hosts: supervision
   become: true
   vars:
-    interfaces:
-      - { nom: uptime-kuma, image: "louislam/uptime-kuma:1", port: "3001:3001", volume: "uptime-kuma:/app/data", env: "" }
-      - { nom: semaphore, image: "semaphoreui/semaphore:latest", port: "3002:3000", volume: "semaphore:/var/lib/semaphore", env: "-e SEMAPHORE_DB_DIALECT=sqlite" }
+    # outils : ceux qu'on installe (les deux, sauf choix contraire)
+    interfaces: "{{ catalogue | selectattr('nom', 'in', (outils | default('uptime-kuma,semaphore')).split(',')) | list }}"
+    catalogue:
+      - { nom: uptime-kuma, image: "louislam/uptime-kuma:1", page: "http://127.0.0.1:3001/", port: "3001:3001", volume: "uptime-kuma:/app/data", env: "" }
+      - { nom: semaphore, image: "semaphoreui/semaphore:latest", page: "http://127.0.0.1:3002/api/ping", port: "3002:3000", volume: "semaphore:/var/lib/semaphore", env: "-e SEMAPHORE_DB_DIALECT=sqlite" }
   tasks:
     - name: Installer Docker
       ansible.builtin.apt:
@@ -45,6 +47,7 @@
         label: "{{ item.nom }}"
 
     - name: Installer l'aide pour creer le compte Semaphore
+      when: "'semaphore' in (interfaces | map(attribute='nom'))"
       ansible.builtin.copy:
         dest: /usr/local/bin/creer-admin-semaphore
         mode: "0755"
@@ -58,7 +61,7 @@
 
     # Un port ouvert ne suffit pas : Docker l'ouvre meme si le conteneur
     # redemarre en boucle. On interroge donc les applications elles-memes.
-    - name: Attendre les deux pages web
+    - name: Attendre les pages web
       ansible.builtin.uri:
         url: "{{ item }}"
         status_code: 200
@@ -66,4 +69,4 @@
       until: page.status | default(0) == 200
       retries: 60
       delay: 10
-      loop: ["http://127.0.0.1:3001/", "http://127.0.0.1:3002/api/ping"]
+      loop: "{{ interfaces | map(attribute='page') | list }}"

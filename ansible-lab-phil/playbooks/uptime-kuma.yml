@@ -1,0 +1,7 @@
+---
+# Uptime Kuma seul (sans Semaphore), sur la VM siem. Demande Internet.
+#   ansible-playbook playbooks/uptime-kuma.yml
+# Page : http://192.168.50.109:3001
+- ansible.builtin.import_playbook: interfaces.yml
+  vars:
+    outils: "uptime-kuma"

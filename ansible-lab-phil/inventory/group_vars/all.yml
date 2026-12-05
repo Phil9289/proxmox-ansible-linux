@@ -40,7 +40,7 @@ gns3_hote: "192.168.1.165"
 gns3_url: "http://{{ gns3_hote }}/v2"
 gns3_projet: "labo-ecole"
 gns3_image: "verif-claude-serveur.qcow2"       # serveurs, sans bureau
-pause_demarrage: 15                 # secondes entre deux demarrages de VM
+pause_demarrage: 5                  # secondes entre deux demarrages de VM
 
 # --- Les machines a creer dans GNS3 ---
 # mac  : doit rester la meme (c'est avec elle que VyOS donne l'adresse IP)
