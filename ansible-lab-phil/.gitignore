@@ -11,3 +11,7 @@ inventory/group_vars/vault.yml
 *.retry
 *.log
 .ansible/
+
+# Fichiers de precaution pris a la main pendant une modification risquee.
+*.avant-*
+*.avant
