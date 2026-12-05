@@ -39,7 +39,7 @@ apt_cache_port: 3142
 gns3_hote: "192.168.1.165"
 gns3_url: "http://{{ gns3_hote }}/v2"
 gns3_projet: "labo-ecole"
-gns3_image: "verif-claude-gabarit.qcow2"
+gns3_image: "verif-claude-gabarit-v2.qcow2"
 pause_demarrage: 15                 # secondes entre deux demarrages de VM
 
 # --- Les machines a creer dans GNS3 ---
