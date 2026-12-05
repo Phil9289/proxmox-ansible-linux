@@ -40,15 +40,18 @@
     name: "{{ timezone_serveur }}"
 
 # systemd-resolved reecrirait notre fichier resolv.conf, donc on l'arrete
-- name: Collecter l'état des services système
-  ansible.builtin.service_facts:
+# (regarder si le fichier existe est bien plus rapide que lister tous les services)
+- name: Chercher systemd-resolved
+  ansible.builtin.stat:
+    path: /usr/lib/systemd/system/systemd-resolved.service
+  register: resolved
 
 - name: Désactiver systemd-resolved s'il est présent pour préserver /etc/resolv.conf
   ansible.builtin.service:
     name: systemd-resolved
     state: stopped
     enabled: false
-  when: "'systemd-resolved.service' in ansible_facts.services"
+  when: resolved.stat.exists
 
 - name: Configurer /etc/resolv.conf vers le serveur DNS interne
   ansible.builtin.template:

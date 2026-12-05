@@ -56,6 +56,7 @@
         ram: "{{ item.ram | int }}"
         cpus: "{{ item.cpus | int }}"
         qemu_path: /usr/bin/qemu-system-x86_64
+        options: "-cpu host"        # le vrai processeur : VM nettement plus rapides
   loop: "{{ noeuds }}"
   loop_control:
     label: "{{ item.nom }}"

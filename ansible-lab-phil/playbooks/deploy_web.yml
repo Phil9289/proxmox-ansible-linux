@@ -4,5 +4,6 @@
   hosts: svc_web
   become: true
   roles:
-    - common
+    # deja fait par site.yml : on ne le refait que si ce playbook est lance seul
+    - { role: common, when: not (commun_deja_fait | default(false)) }
     - web_apache

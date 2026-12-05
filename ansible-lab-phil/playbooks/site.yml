@@ -30,13 +30,20 @@
 
 # 4. Les services, un playbook chacun
 - ansible.builtin.import_playbook: deploy_dns.yml
+  vars: { commun_deja_fait: true }
 - ansible.builtin.import_playbook: deploy_dhcp.yml
+  vars: { commun_deja_fait: true }
 - ansible.builtin.import_playbook: deploy_bdd.yml
+  vars: { commun_deja_fait: true }
 - ansible.builtin.import_playbook: deploy_web.yml
+  vars: { commun_deja_fait: true }
 - ansible.builtin.import_playbook: deploy_proxy.yml
+  vars: { commun_deja_fait: true }
 - ansible.builtin.import_playbook: deploy_backup.yml
+  vars: { commun_deja_fait: true }
 
 # 5. Le poste client (bureau graphique)
 - ansible.builtin.import_playbook: deploy_poste_client.yml
+  vars: { commun_deja_fait: true }
 
 # Le mini SIEM s'ajoute ensuite avec : playbooks/mini-siem.yml
