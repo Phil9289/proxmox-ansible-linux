@@ -48,7 +48,7 @@
       # le poste desktop a un ecran (vnc), les serveurs une console texte (telnet)
       console_type: "{{ 'vnc' if item.symbole == 'computer' else 'telnet' }}"
       properties:
-        hda_disk_image: "{{ gns3_image }}"
+        hda_disk_image: "{{ item.image | default(gns3_image) }}"   # le desktop a son image
         hda_disk_interface: virtio
         adapter_type: virtio-net-pci
         adapters: 1
