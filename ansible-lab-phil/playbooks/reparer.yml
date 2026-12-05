@@ -146,11 +146,9 @@
       ansible.builtin.set_fact:
         a_refaire: "{{ a_refaire | rejectattr('nom', 'equalto', 'proxy') | list }}"
       when:
-        - webs.results is defined
+        - "'proxy' in (a_refaire | map(attribute='nom'))"
+        - "'proxy' in groups.get('joignables', [])"     # sa VM, elle, fonctionne
         - webs.results | rejectattr('failed') | list | length == 0
-        - proxy_present | bool
-      vars:
-        proxy_present: "{{ 'proxy' in ids and 'proxy' not in eteintes }}"
 
     - name: Detruire la VM defectueuse
       ansible.builtin.uri:
