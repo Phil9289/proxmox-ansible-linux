@@ -83,6 +83,14 @@
             (select 1 from monitor_notification x
             where x.monitor_id = m.id and x.notification_id = n.id);
             select changes();
+            update monitor set retry_interval = 20, maxretries = 0, timeout = 10
+            where name = 'proxy' and (retry_interval != 20 or maxretries != 0);
+            select changes();
       register: branche
-      changed_when: branche.stdout | trim != '0'
+      changed_when: branche.stdout_lines | default([]) | reject('equalto', '0') | list | length > 0
       failed_when: false           # Kuma neuf, sans sondes : rien a brancher
+
+    - name: Relancer Kuma pour qu'il relise ses sondes
+      ansible.builtin.command: docker restart uptime-kuma
+      when: branche is changed
+      changed_when: true
