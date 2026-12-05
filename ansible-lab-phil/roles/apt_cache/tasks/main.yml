@@ -11,7 +11,7 @@
   ansible.builtin.apt:
     name: apt-cacher-ng
     state: present
-    update_cache: true
+    update_cache: "{{ maj_paquets | bool }}"
   notify: Redemarrer apt-cacher-ng
   # Attention a l'ordre : cette tache utilise apt SANS passer par le cache
   # lui-meme. C'est indispensable, sinon la machine essaierait de se servir

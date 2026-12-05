@@ -25,7 +25,7 @@
     - grafana_loki
 
 - name: "Supervision - envoyeur de journaux sur chaque machine"
-  hosts: labo
+  hosts: labo:supervision
   become: true
   roles:
     - promtail

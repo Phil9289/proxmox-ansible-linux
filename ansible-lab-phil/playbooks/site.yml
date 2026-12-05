@@ -28,4 +28,4 @@
 - ansible.builtin.import_playbook: etapes/02-reseau.yml
 - ansible.builtin.import_playbook: etapes/03-services.yml
 - ansible.builtin.import_playbook: etapes/04-poste-client.yml
-- ansible.builtin.import_playbook: etapes/05-supervision.yml
+# La supervision (mini SIEM) se lance ensuite : playbooks/mini-siem.yml

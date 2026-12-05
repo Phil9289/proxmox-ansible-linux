@@ -1,0 +1,12 @@
+---
+- name: "Demarrer {{ noeud.nom }}"
+  ansible.builtin.uri:
+    url: "{{ gns3_url }}/projects/{{ pid }}/nodes/{{ ids[noeud.nom] }}/start"
+    method: POST
+    status_code: [200, 201, 204]
+    timeout: 180
+  changed_when: true
+
+- name: Laisser 30 secondes avant le suivant
+  ansible.builtin.pause:
+    seconds: 30

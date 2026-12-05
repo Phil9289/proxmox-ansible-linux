@@ -9,6 +9,12 @@
     line: "127.0.1.1 {{ inventory_hostname }}.{{ domaine_local }} {{ inventory_hostname }}"
     state: present
 
+- name: Retirer le cache de paquets quand il n'est pas utilise
+  ansible.builtin.file:
+    path: /etc/apt/apt.conf.d/99cache-labo
+    state: absent
+  when: not (utiliser_cache_apt | bool)
+
 - name: Faire passer apt par le cache de paquets du labo
   ansible.builtin.copy:
     dest: /etc/apt/apt.conf.d/99cache-labo
@@ -32,7 +38,7 @@
       // bloques, alors que les depots Ubuntu, en HTTP, continuent de marcher.
       // Le probleme ne se voit donc qu'au moment d'installer un depot HTTPS.
       Acquire::https::Proxy "DIRECT";
-  when: ansible_host != apt_cache_ip
+  when: utiliser_cache_apt | bool and ansible_host != apt_cache_ip
   # when = ne pas appliquer cette tache sur la machine qui heberge le cache :
   # elle se servirait elle-meme, ce qui n'a aucun sens et peut bloquer apt.
 
@@ -40,8 +46,7 @@
   ansible.builtin.apt:
     name: "{{ paquets_communs }}"
     state: present
-    update_cache: true
-    cache_valid_time: 3600
+    update_cache: "{{ maj_paquets | bool }}"
   # Cette tache vient justement APRES celle du dessus : par defaut, Ansible
   # execute les taches dans l'ordre du fichier. L'ordre a donc son importance ici.
 

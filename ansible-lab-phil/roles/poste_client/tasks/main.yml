@@ -15,7 +15,7 @@
   ansible.builtin.apt:
     name: "{{ paquets_bureau }}"
     state: present
-    update_cache: true
+    update_cache: "{{ maj_paquets | bool }}"
   # Un seul appel de module pour la liste complete : Ansible installe tout d'un
   # coup, et le cache de paquets du labo evite de telecharger deux fois.
   # C'est le plus gros telechargement du projet (~300 Mo).

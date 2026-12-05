@@ -28,6 +28,7 @@
   ansible.builtin.apt_repository:
     repo: "deb [signed-by=/usr/share/keyrings/grafana.gpg] https://apt.grafana.com stable main"
     filename: grafana
+    update_cache: "{{ maj_paquets | bool }}"
     state: present
 
 - name: Installer Loki et Grafana
@@ -36,7 +37,7 @@
       - loki
       - grafana
     state: present
-    update_cache: true
+    update_cache: "{{ maj_paquets | bool }}"
   notify:
     - Redemarrer Loki
     - Redemarrer Grafana

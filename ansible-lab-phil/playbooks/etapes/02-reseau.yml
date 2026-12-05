@@ -23,8 +23,10 @@
 - name: "ETAPE 2a - Reseau : le cache de paquets du labo"
   hosts: aptcache
   become: true
+  # Ne sert que si des paquets doivent etre telecharges (voir all.yml).
   roles:
-    - apt_cache
+    - role: apt_cache
+      when: utiliser_cache_apt | bool
 
 - name: "ETAPE 2b - Reseau : faire passer toutes les machines par le cache"
   hosts: labo
