@@ -40,7 +40,7 @@ apt_cache_port: 3142
 gns3_hote: "192.168.1.165"
 gns3_url: "http://{{ gns3_hote }}/v2"
 gns3_projet: "labo-ecole"
-gns3_image: "verif-claude-serveur.qcow2"       # serveurs, sans bureau
+gns3_image: "verif-claude-serveur-v2.qcow2"       # serveurs, sans bureau
 pause_demarrage: 5                  # secondes entre deux demarrages de VM
 
 # --- Les machines a creer dans GNS3 ---
@@ -57,7 +57,7 @@ infra_noeuds:
   - { nom: "backup", ip: "192.168.50.105", mac: "0c:75:2d:c9:00:00", port: 6, ram: 1536, cpus: 2, x: 250, y: 150, symbole: "server" }
   - { nom: "web2", ip: "192.168.50.107", mac: "0c:08:22:36:00:00", port: 7, ram: 1536, cpus: 2, x: 50, y: 210, symbole: "server" }
   - { nom: "proxy", ip: "192.168.50.108", mac: "0c:a5:36:62:00:00", port: 8, ram: 1536, cpus: 2, x: -50, y: 210, symbole: "server" }
-  - { nom: "desktop", ip: "192.168.50.150", mac: "0c:c2:99:79:00:00", port: 9, ram: 3072, cpus: 2, x: -400, y: 0, symbole: "computer", image: "verif-claude-bureau.qcow2" }
+  - { nom: "desktop", ip: "192.168.50.150", mac: "0c:c2:99:79:00:00", port: 9, ram: 3072, cpus: 2, x: -400, y: 0, symbole: "computer", image: "verif-claude-bureau-v2.qcow2" }
 
 # Ajoute plus tard par mini-siem.yml
 siem_noeuds:
@@ -65,4 +65,4 @@ siem_noeuds:
 
 # Machine reservee a Uptime Kuma, ajoutee par kuma.yml (VyOS lui reserve .110)
 kuma_noeuds:
-  - { nom: "kuma", ip: "192.168.50.110", mac: "0c:4b:75:6d:61:00", port: 11, ram: 2048, cpus: 2, x: 420, y: 0, symbole: "server", image: "verif-claude-kuma-v2.qcow2" }
+  - { nom: "kuma", ip: "192.168.50.110", mac: "0c:4b:75:6d:61:00", port: 11, ram: 2048, cpus: 2, x: 420, y: 0, symbole: "server", image: "verif-claude-kuma-v3.qcow2" }

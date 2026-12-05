@@ -23,7 +23,7 @@ Ansible cree les machines dans GNS3, installe les services, puis ajoute un mini 
 | proxy | .108 | Nginx, repartit entre web et web2 |
 | desktop | .150 | poste client graphique (console VNC) |
 | siem | .109 | ajoute par `mini-siem.yml` : Loki + Grafana |
-| kuma | .110 | ajoute par `kuma.yml` : Uptime Kuma (image GNS3 `verif-claude-kuma-v2.qcow2`, compte et sondes inclus) |
+| kuma | .110 | ajoute par `kuma.yml` : Uptime Kuma (image GNS3 `verif-claude-kuma-v3.qcow2`, compte et sondes inclus) |
 
 Au depart, GNS3 contient seulement : NAT, VYOS-1, Switch1 et ansible.
 
