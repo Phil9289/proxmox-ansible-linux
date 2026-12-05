@@ -15,7 +15,7 @@
     - ../inventory/group_vars/all.yml
   vars_prompt:
     - name: kuma_mdp
-      prompt: "Mot de passe du compte admin de Kuma (6 caracteres ou plus, avec lettres et chiffres)"
+      prompt: "Mot de passe admin de Kuma (10 caracteres ou plus : majuscule, minuscule, chiffre, symbole)"
       private: true
   vars:
     kuma: "http://{{ kuma_ip }}:3001"
