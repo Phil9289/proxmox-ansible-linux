@@ -35,6 +35,16 @@ ansible-playbook playbooks/site.yml
 ansible-playbook playbooks/mini-siem.yml -e gns3_hote=ADRESSE_DE_LA_VM_GNS3
 ```
 
+Pour une demonstration : tout supprimer puis tout refaire.
+
+```bash
+ansible-playbook playbooks/detruire-infrastructure.yml -e confirme=oui
+ansible-playbook playbooks/reconstruire.yml
+```
+
+Au cegep, ajouter `-e gns3_hote=ADRESSE_DE_LA_VM_GNS3` a ces deux commandes.
+`destroy-config.yml` est different : il desinstalle les paquets, il faut ensuite Internet.
+
 Facultatif, avec Internet : `ansible-playbook playbooks/interfaces.yml`
 
 | Page | Adresse |

@@ -1,0 +1,7 @@
+---
+# Tout reconstruire en une commande : les machines, les services, le mini SIEM.
+#
+#   ansible-playbook playbooks/reconstruire.yml
+- ansible.builtin.import_playbook: infrastructure.yml
+- ansible.builtin.import_playbook: site.yml
+- ansible.builtin.import_playbook: mini-siem.yml

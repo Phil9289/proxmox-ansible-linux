@@ -1,0 +1,53 @@
+---
+# Supprime dans GNS3 toutes les machines creees par Ansible (siem compris).
+# On GARDE : NAT, VyOS, le commutateur et le controleur, sinon Ansible perd
+# son reseau et ne peut plus rien reconstruire.
+#
+#   ansible-playbook playbooks/detruire-infrastructure.yml -e confirme=oui
+#
+# Ensuite : playbooks/reconstruire.yml
+- name: "Detruire les machines du labo dans GNS3"
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars_files:
+    - ../inventory/group_vars/all.yml
+  tasks:
+    - name: Demander une confirmation
+      ansible.builtin.assert:
+        that: confirme | default('') == 'oui'
+        fail_msg: "Rien n'est supprime. Ajouter  -e confirme=oui"
+        quiet: true
+
+    - name: Lire la liste des projets GNS3
+      ansible.builtin.uri:
+        url: "{{ gns3_url }}/projects"
+      register: r_projets
+
+    - name: Retenir le projet {{ gns3_projet }}
+      ansible.builtin.set_fact:
+        pid: "{{ r_projets.json | selectattr('name', 'equalto', gns3_projet) | map(attribute='project_id') | first | default('') }}"
+
+    - name: Le projet doit exister
+      ansible.builtin.assert:
+        that: pid | length > 0
+        fail_msg: "Projet GNS3 '{{ gns3_projet }}' introuvable sur {{ gns3_url }}"
+        quiet: true
+
+    - name: Lire les noeuds existants
+      ansible.builtin.uri:
+        url: "{{ gns3_url }}/projects/{{ pid }}/nodes"
+      register: r_noeuds
+
+    # Seulement les noms listes dans infra_noeuds et siem_noeuds
+    - name: Supprimer les machines
+      ansible.builtin.uri:
+        url: "{{ gns3_url }}/projects/{{ pid }}/nodes/{{ item.node_id }}"
+        method: DELETE
+        status_code: [200, 204]
+        timeout: 180
+      loop: "{{ r_noeuds.json | selectattr('name', 'in', (infra_noeuds + siem_noeuds) | map(attribute='nom') | list) | list }}"
+      loop_control:
+        label: "{{ item.name }}"
+      changed_when: true
