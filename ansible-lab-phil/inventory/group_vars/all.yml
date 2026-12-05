@@ -1,24 +1,25 @@
 ---
+# Variables communes a toutes les machines.
+
+# --- Reseau ---
 domaine_local: "lab.local"
 reseau_cidr: "192.168.50.0/24"
-# Adapter si ta passerelle est 192.168.50.254
-passerelle_ip: "192.168.50.1"
+passerelle_ip: "192.168.50.1"       # le routeur VyOS
 dns_primaire_ip: "192.168.50.100"
+timezone_serveur: "America/Toronto"
 
-# --- SIEM Wazuh ---
-# Adresse du serveur Wazuh (VM dediee du labo, voir le groupe [siem] de l'inventaire)
-wazuh_manager_ip: "192.168.50.109"
-# Nombre d'agents qui doivent remonter : les 9 VM du labo (groupe [labo])
-wazuh_agents_attendus: 9
+# --- Adresses utilisees par plusieurs roles ---
 bdd_ip: "192.168.50.104"
 backup_ip: "192.168.50.105"
 proxy_ip: "192.168.50.108"
-timezone_serveur: "America/Toronto"
+supervision_ip: "192.168.50.109"    # mini SIEM (Loki + Grafana)
 
+# --- Base de donnees du site ---
 app_db_name: "intranet_db"
 app_db_user: "web_user"
-app_db_password: "CHANGE_MOI"
+app_db_password: "CHANGE_MOI"       # mot de passe de labo seulement (depot public)
 
+# --- Paquets installes partout ---
 paquets_communs:
   - curl
   - vim
@@ -26,37 +27,26 @@ paquets_communs:
   - dnsutils
   - htop
 
-# --- Cache de paquets du labo (apt-cacher-ng) ---
-# Machine qui heberge le cache et port d'ecoute. Toutes les autres machines y
-# font passer leurs telechargements de paquets : le premier telechargement d'un
-# paquet se fait une fois, les suivants viennent du labo. Voir role apt_cache.
+# --- Paquets : tout est deja dans le gabarit de VM ---
+# false : aucun "apt update". true : pour des machines Ubuntu vides.
+maj_paquets: false
+utiliser_cache_apt: false           # cache apt-cacher-ng sur le proxy
 apt_cache_ip: "192.168.50.108"
 apt_cache_port: 3142
 
-# --- Supervision (Loki + Grafana) ---
-# Le collecteur des journaux : Loki y stocke, Grafana y affiche. C'est la meme
-# machine que la VM du groupe [siem], reaffectee. Promtail est installe sur les
-# 9 machines du labo pour leur envoyer leurs journaux. Voir role grafana_loki.
-supervision_ip: "192.168.50.109"
-
-# --- Gabarit preinstalle ---
-# false : tout est deja dans le gabarit de VM, aucun "apt update" n'est lance.
-# true  : machines Ubuntu nues, il faut telecharger les paquets.
-maj_paquets: false
-# Le cache apt-cacher-ng ne sert que si on telecharge des paquets.
-utiliser_cache_apt: false
-
-# --- GNS3 (playbooks infrastructure.yml et mini-siem.yml) ---
-# SEULE VALEUR A CHANGER AU CEGEP : l'adresse de la VM GNS3.
-# Autre solution sans modifier le fichier : -e gns3_hote=172.16.152.65
+# --- GNS3 (infrastructure.yml et mini-siem.yml) ---
+# AU CEGEP : seule gns3_hote change (ou -e gns3_hote=172.16.x.x)
 gns3_hote: "192.168.1.165"
 gns3_url: "http://{{ gns3_hote }}/v2"
-gns3_projet: "labo-verification-claude"
+gns3_projet: "labo-ecole"
 gns3_image: "verif-claude-gabarit.qcow2"
 
-# Les machines que playbooks/infrastructure.yml cree dans GNS3. Les adresses MAC
-# correspondent aux reservations DHCP de VyOS : ne pas les changer.
-# "port" = port du commutateur (le port 0 est VyOS, le port 1 le controleur).
+# --- Les machines a creer dans GNS3 ---
+# mac  : doit rester la meme (c'est avec elle que VyOS donne l'adresse IP)
+# port : port du commutateur (0 = VyOS, 1 = controleur Ansible)
+# x, y : position de l'icone dans GNS3
+controleur_mac: "0c:7d:ed:b7:00:00"
+
 infra_noeuds:
   - { nom: "dns", ip: "192.168.50.100", mac: "0c:65:26:36:00:00", port: 2, ram: 1536, cpus: 1, x: 300, y: 0, symbole: "server" }
   - { nom: "web", ip: "192.168.50.102", mac: "0c:91:e5:ed:00:00", port: 3, ram: 1536, cpus: 1, x: -350, y: 150, symbole: "server" }
@@ -67,8 +57,6 @@ infra_noeuds:
   - { nom: "proxy", ip: "192.168.50.108", mac: "0c:a5:36:62:00:00", port: 8, ram: 1536, cpus: 1, x: -50, y: 210, symbole: "server" }
   - { nom: "desktop", ip: "192.168.50.150", mac: "0c:c2:99:79:00:00", port: 9, ram: 3072, cpus: 2, x: -400, y: 0, symbole: "computer" }
 
-# Le mini SIEM (Loki + Grafana), ajoute par playbooks/mini-siem.yml
+# Ajoute plus tard par mini-siem.yml
 siem_noeuds:
   - { nom: "siem", ip: "192.168.50.109", mac: "0c:95:0d:59:00:00", port: 10, ram: 4096, cpus: 2, x: 300, y: -120, symbole: "server" }
-
-controleur_mac: "0c:7d:ed:b7:00:00"

@@ -1,4 +1,6 @@
-- name: Déploiement du serveur DHCP (ISC DHCP)
+---
+# Serveur DHCP (Kea)
+- name: "Déploiement du serveur DHCP (Kea)"
   hosts: svc_dhcp
   become: true
   roles:

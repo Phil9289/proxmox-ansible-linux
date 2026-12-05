@@ -1,14 +1,5 @@
 ---
-# ===========================================================================
-# roles/grafana_loki/tasks/main.yml - installe le collecteur de journaux du labo.
-#
-# S'applique a UNE seule machine : celle du groupe [supervision] (.109).
-# Les autres machines recoivent Promtail, installe par le role promtail.
-#
-# L'ORDRE COMPTE : on installe d'abord Loki (il stocke), puis Grafana (il
-# lit chez Loki). Si l'on faisait l'inverse, Grafana demarrerait sans source
-# de donnees et l'ecran serait vide sans explication.
-# ===========================================================================
+# Collecteur de journaux : Loki (stocke) puis Grafana (affiche).
 
 - name: Verifier que l'adresse du collecteur est definie
   ansible.builtin.assert:
@@ -70,26 +61,20 @@
     enabled: true
     state: started
 
-# Attendre que Loki ecoute VRAIMENT sur son port.
-# Un service "active" n'est pas un service qui ecoute : Loki, comme Grafana,
-# a besoin de temps pour ouvrir son port apres son demarrage, surtout au tout
-# premier lancement ou il cree ses fichiers. 60 secondes suffisaient sur une
-# machine rapide, pas sur une VM de labo.
+# "actif" ne veut pas dire pret : le premier demarrage peut etre long
 - name: Attendre que l'API de Loki ecoute
   ansible.builtin.wait_for:
     port: "{{ loki_port }}"
     host: 127.0.0.1
     timeout: 300
 
+# Grafana lit ce dossier au demarrage : la source Loki se cree toute seule
 - name: Preparer Grafana pour que la source Loki existe deja a l'ouverture
   ansible.builtin.template:
     src: grafana-datasource.yml.j2
     dest: /etc/grafana/provisioning/datasources/loki.yml
     mode: "0644"
   notify: Redemarrer Grafana
-  # "provisioning" = Grafana lit ce dossier au demarrage et cree la source
-  # de donnees tout seul. Sans cela, il faudrait cliquer dans l'interface a
-  # chaque reinstallation : ce n'est pas rejouable, donc ce n'est pas Ansible.
 
 - name: Demarrer Grafana et l'activer au demarrage
   ansible.builtin.systemd:
@@ -97,38 +82,25 @@
     enabled: true
     state: started
 
-# Attendre que l'interface web de Grafana reponde sur son port.
-#
-# C'est ici que le deploiement a echoue une premiere fois, et l'erreur etait
-# trompeuse : "Timeout when waiting for 127.0.0.1:3000" fait penser a Grafana
-# en panne, alors que son journal montrait un demarrage parfaitement sain
-# (migrations terminees, service web en cours d'initialisation). Au tout
-# premier demarrage, Grafana cree sa base SQLite et la migre : sur une VM de
-# labo, cela depasse une minute, et les 90 secondes d'origine ne suffisaient
-# pas. La lecon : quand un service ne repond pas, lire son journal avant de
-# conclure qu'il est casse, et allonger le delai avant de chercher un bug.
 - name: Attendre que l'interface web de Grafana reponde
   ansible.builtin.wait_for:
     port: "{{ grafana_port }}"
     host: 127.0.0.1
     timeout: 300
 
+# Loki repond 503 pendant son demarrage : on reessaie
 - name: Verifier que Loki est pret a recevoir des journaux
   ansible.builtin.uri:
     url: "http://127.0.0.1:{{ loki_port }}/ready"
     status_code: [200]
   register: loki_pret
-  # Loki repond 503 pendant sa mise en route : on insiste au lieu d echouer.
   until: loki_pret.status | default(0) == 200
   retries: 30
   delay: 10
   changed_when: false
-  # Garde-fou de fin : /ready est la reponse officielle de Loki a la question
-  # « es-tu operationnel ? ». Si Loki ne repond pas, tout le reste donnera
-  # l'impression de fonctionner alors que rien ne sera stocke.
 
 - name: Afficher l'adresse du tableau de bord
   ansible.builtin.debug:
     msg: >-
-      Grafana : http://{{ supervision_ip }}:{{ grafana_port }} ({{ grafana_admin }} / mot de passe du labo).
+      Grafana : http://{{ supervision_ip }}:{{ grafana_port }} (premiere connexion : admin / admin).
       Loki : http://{{ supervision_ip }}:{{ loki_port }}. Journaux conserves {{ retention_jours }} jours.

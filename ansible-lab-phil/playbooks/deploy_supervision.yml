@@ -1,22 +1,8 @@
 ---
-# ===========================================================================
-# deploy_supervision.yml - le collecteur de journaux du labo (Grafana + Loki).
-#
-# DEUX PLAYS, DANS CET ORDRE, ET L'ORDRE COMPTE :
-#   play 1 : le collecteur (.109) — Loki stocke, Grafana montre
-#   play 2 : les 9 machines — Promtail leur installe l'envoyeur de journaux
-#
-# Si on lancait le play 2 avant le play 1, Promtail enverrait ses journaux a
-# une adresse ou rien n'ecoute, et il reessayerait en silence : le labo
-# semblerait surveille alors que Loki n'aurait jamais recu une seule ligne.
-#
-# POUR LIRE : https://192.168.50.109 n'est pas celui-la ; c'est
-# http://192.168.50.109:3000 (le port de Grafana, en HTTP).
-#
-# Ce playbook ne remplace pas deploy_siem.yml (Wazuh) : il est autonome et ne
-# depose rien de securite. Les deux peuvent cohabiter.
-# ===========================================================================
+# Journaux du labo : Loki les stocke, Grafana les affiche, Promtail les envoie.
+# Grafana : http://192.168.50.109:3000
 
+# D'abord le collecteur (sinon Promtail envoie dans le vide)
 - name: "Supervision - collecteur Loki et Grafana"
   hosts: supervision
   become: true

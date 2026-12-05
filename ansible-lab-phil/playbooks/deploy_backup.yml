@@ -1,9 +1,8 @@
-- name: Déploiement du serveur de sauvegarde
+---
+# Sauvegarde de la base et des sites
+- name: "Déploiement du serveur de sauvegarde"
   hosts: svc_backup
   become: true
-
   roles:
-    - role: common
-      tags: [common, base]
-    - role: backup_server
-      tags: [backup, backup_server]
+    - common
+    - backup_server

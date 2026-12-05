@@ -1,6 +1,4 @@
-#SPDX-License-Identifier: MIT-0
 ---
-# handlers file for roles/dns_bind9
 - name: Recharger BIND9
   ansible.builtin.service:
     name: named

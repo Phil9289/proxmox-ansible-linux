@@ -1,5 +1,0 @@
----
-- name: Redemarrer l'agent Wazuh
-  ansible.builtin.systemd:
-    name: wazuh-agent
-    state: restarted

@@ -1,7 +1,5 @@
 ---
-# Handlers du role grafana_loki.
-# Un handler ne s'execute QUE si une tache qui le declare a reellement change
-# quelque chose : on ne redemarre pas un service pour rien.
+# Redemarre le service seulement si sa configuration a change.
 
 - name: Redemarrer Loki
   ansible.builtin.systemd:

@@ -1,6 +1,6 @@
-#SPDX-License-Identifier: MIT-0
 ---
-# tasks file for roles/dns_bind9
+# DNS : BIND9 avec une zone directe et une zone inverse.
+
 - name: Installer BIND9 et ses outils
   ansible.builtin.apt:
     name:

@@ -1,56 +1,37 @@
 ---
-# ===========================================================================
-# roles/poste_client/tasks/main.yml - transformer le poste en client graphique.
-#
-# A QUOI SERT CE ROLE : le poste desktop doit permettre d'ouvrir les sites web
-# du labo dans un navigateur, et de montrer deux utilisateurs distincts. Il
-# tourne donc sur une image serveur, a laquelle on ajoute :
-#   - un bureau leger (xfce4) et son gestionnaire de session
-#   - un navigateur installe par apt
-#   - un second compte utilisateur
-#
-# ===========================================================================
+# Poste desktop : bureau xfce4, navigateur et un second compte.
 
 - name: Installer le bureau et le navigateur
   ansible.builtin.apt:
     name: "{{ paquets_bureau }}"
     state: present
     update_cache: "{{ maj_paquets | bool }}"
-  # Un seul appel de module pour la liste complete : Ansible installe tout d'un
-  # coup, et le cache de paquets du labo evite de telecharger deux fois.
-  # C'est le plus gros telechargement du projet (~300 Mo).
 
+# sans ca, la machine demarre en mode texte
 - name: Definir le gestionnaire de session graphique par defaut
   ansible.builtin.debconf:
     name: lightdm
     question: shared/default-x-display-manager
     value: lightdm
     vtype: select
-  # Sans ce choix, la machine demarre en mode texte meme si le bureau est
-  # installe : rien ne serait visible a l'ecran.
 
+# sans ecran, lightdm peut refuser de demarrer : ce n'est pas bloquant
 - name: Activer la session graphique au demarrage
   ansible.builtin.systemd:
     name: lightdm
     enabled: true
     state: started
   failed_when: false
-  # failed_when: false car, sans ecran branche, lightdm peut refuser de
-  # demarrer tout de suite. Ce n'est pas une raison pour faire echouer le
-  # deploiement : la session demarrera quand une console sera ouverte.
 
+# update_password: on_create : sinon la tache est toujours "changed"
 - name: Creer le second compte utilisateur
   ansible.builtin.user:
     name: "{{ utilisateur_2 }}"
     password: "{{ utilisateur_2_mdp | password_hash('sha512') }}"
-    # Le hachage change a chaque calcul : sans ceci, la tache est toujours "changed".
     update_password: on_create
     shell: /bin/bash
     create_home: true
     groups: sudo
-  # password_hash : Ansible ne veut jamais un mot de passe en clair dans
-  # /etc/shadow. Le filtre le transforme en empreinte avant de l'ecrire.
-  # groups: sudo : le second compte peut administrer la machine, comme osboxes.
 
 - name: Autoriser ce compte a utiliser sudo sans mot de passe
   ansible.builtin.copy:

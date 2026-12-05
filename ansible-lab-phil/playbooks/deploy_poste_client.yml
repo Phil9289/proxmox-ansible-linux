@@ -1,25 +1,5 @@
 ---
-# ===========================================================================
-# deploy_poste_client.yml - rendre le poste desktop vraiment "client".
-#
-# POURQUOI UN PLAYBOOK SEPARE
-# ---------------------------
-# Les playbooks deploy_*.yml installent des SERVICES sur les serveurs du labo.
-# Celui-ci ne fait qu'une chose, sur une seule machine : transformer le poste
-# desktop en client graphique utilisable, avec deux comptes.
-#
-# Il n'est PAS inclus dans site.yml, et c'est volontaire : site.yml doit rester
-# le deploiement des services du cours, jouable en quelques minutes. Ce playbook
-# telecharge ~300 Mo de bureau, ce n'est pas la meme categorie.
-#
-# CE QU'IL FAIT :
-#   - role common      : nom d'hote, resolv.conf, fuseau horaire, paquets de base
-#   - role poste_client: bureau xfce4, navigateur epiphany, second compte
-#
-# POUR LE LANCER :
-#   ansible-playbook playbooks/deploy_poste_client.yml
-# ===========================================================================
-
+# Poste desktop : bureau graphique et second compte
 - name: "Poste client - bureau graphique, navigateur, second compte"
   hosts: desktop
   become: true

@@ -1,4 +1,6 @@
-- name: Déploiement du serveur DNS (BIND9)
+---
+# Serveur DNS (BIND9)
+- name: "Déploiement du serveur DNS (BIND9)"
   hosts: svc_dns
   become: true
   roles:

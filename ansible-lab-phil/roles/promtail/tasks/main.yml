@@ -1,15 +1,5 @@
 ---
-# ===========================================================================
-# roles/promtail/tasks/main.yml - envoie les journaux de chaque machine a Loki.
-#
-# S'applique aux 9 machines du labo. Une seule ligne de playbook, comme pour
-# l'agent Wazuh : c'est la force d'Ansible.
-#
-# Ce que le role fait, en trois gestes :
-#   1. installer Promtail depuis le depot Grafana (le meme que Loki)
-#   2. lui dire quelles journaux lire et OU les envoyer
-#   3. demarrer le service et verifier qu'il tourne
-# ===========================================================================
+# Promtail lit les journaux de la machine et les envoie a Loki.
 
 - name: Installer la cle du depot Grafana
   ansible.builtin.get_url:

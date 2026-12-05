@@ -1,14 +1,17 @@
 ---
-# Cree (si absents), cable et demarre les noeuds de la liste "noeuds" dans GNS3.
-# Idempotent : un noeud ou un lien deja present n'est pas recree.
+# Cree, branche et demarre dans GNS3 les machines de la liste "noeuds".
+# On parle a GNS3 par son API web. Ce qui existe deja n'est pas recree.
+
+# --- 1. Trouver le projet ---
 - name: Lire la liste des projets GNS3
   ansible.builtin.uri:
     url: "{{ gns3_url }}/projects"
   register: r_projets
 
+# On garde l'identifiant du projet qui porte le bon nom (vide si absent)
 - name: Retenir le projet {{ gns3_projet }}
   ansible.builtin.set_fact:
-    pid: "{{ (r_projets.json | selectattr('name', 'equalto', gns3_projet) | map(attribute='project_id') | list + ['']) | first }}"
+    pid: "{{ r_projets.json | selectattr('name', 'equalto', gns3_projet) | map(attribute='project_id') | first | default('') }}"
 
 - name: Le projet doit exister (il contient VyOS, le commutateur et le controleur)
   ansible.builtin.assert:
@@ -22,6 +25,7 @@
     method: POST
     status_code: [200, 201]
 
+# --- 2. Creer les machines qui manquent ---
 - name: Lire les noeuds existants
   ansible.builtin.uri:
     url: "{{ gns3_url }}/projects/{{ pid }}/nodes"
@@ -41,6 +45,7 @@
       symbol: ":/symbols/classic/{{ item.symbole }}.svg"
       x: "{{ item.x }}"
       y: "{{ item.y }}"
+      # le poste desktop a un ecran (vnc), les serveurs une console texte (telnet)
       console_type: "{{ 'vnc' if item.symbole == 'computer' else 'telnet' }}"
       properties:
         hda_disk_image: "{{ gns3_image }}"
@@ -57,6 +62,7 @@
   when: item.nom not in (r_noeuds.json | map(attribute='name') | list)
   changed_when: true
 
+# --- 3. Brancher au commutateur ---
 - name: Relire les noeuds
   ansible.builtin.uri:
     url: "{{ gns3_url }}/projects/{{ pid }}/nodes"
@@ -67,9 +73,11 @@
     url: "{{ gns3_url }}/projects/{{ pid }}/links"
   register: r_liens
 
+# ids          : tableau "nom de la machine -> identifiant GNS3"
+# deja_cables  : identifiants des machines qui ont deja un cable
 - name: Preparer les identifiants
   ansible.builtin.set_fact:
-    ids: "{{ dict(r_noeuds.json | map(attribute='name') | zip(r_noeuds.json | map(attribute='node_id'))) }}"
+    ids: "{{ r_noeuds.json | items2dict(key_name='name', value_name='node_id') }}"
     deja_cables: "{{ r_liens.json | map(attribute='nodes') | flatten | map(attribute='node_id') | list }}"
 
 - name: Cabler chaque noeud au commutateur
@@ -88,6 +96,7 @@
   when: ids[item.nom] not in deja_cables
   changed_when: true
 
+# --- 4. Demarrer ---
 - name: Demarrer les noeuds arretes, UN PAR UN (sinon QEMU meurt en silence)
   ansible.builtin.include_tasks: gns3-demarrer.yml
   loop: "{{ noeuds }}"

@@ -1,31 +1,42 @@
 ---
-# ===========================================================================
-# site.yml - le deploiement complet du labo, etape par etape.
+# Deploie tout le labo (les machines doivent deja exister : voir infrastructure.yml).
 #
-# PRINCIPE : ce fichier n'implemente RIEN. Il enchaine cinq segments nommes,
-# chacun etant un fichier a part entiere, lancable seul. Un probleme se voit
-# donc tout de suite et reste enferme dans son segment.
+#   ansible-playbook playbooks/site.yml
 #
-#   ETAPE 1 - preparation    acces par cle et sudo, configuration commune
-#   ETAPE 2 - reseau         cache de paquets, configuration reseau
-#   ETAPE 3 - services       dns, dhcp, bdd, web, proxy, backup
-#   ETAPE 4 - poste-client   bureau, navigateur, second compte
-#   ETAPE 5 - supervision    Loki + Grafana + Promtail
-#
-# LANCER UN SEUL SEGMENT, POUR DEPANNER :
-#   ansible-playbook playbooks/etapes/03-services.yml
-#
-# PREMIERE FOIS SUR DES MACHINES NEUVES, quand la cle n'est pas encore posee :
-#   ansible-playbook playbooks/site.yml --ask-pass
-#
-# CE QUI N'EST PAS ICI, ET C'EST VOLONTAIRE :
-#   - destroy-config.yml  : defait les segments 2 a 5, a lancer a la main
-#   - destroy-machines.sh : remet les disques a l'image de base, cote GNS3
-#   - deploy_siem.yml     : le SIEM Wazuh, en attente d'une decision
-# ===========================================================================
+# Pour refaire un seul service :
+#   ansible-playbook playbooks/deploy_dns.yml
 
-- ansible.builtin.import_playbook: etapes/01-preparation.yml
-- ansible.builtin.import_playbook: etapes/02-reseau.yml
-- ansible.builtin.import_playbook: etapes/03-services.yml
-- ansible.builtin.import_playbook: etapes/04-poste-client.yml
-# La supervision (mini SIEM) se lance ensuite : playbooks/mini-siem.yml
+# 1. Acces par cle SSH et sudo sur toutes les machines
+- name: "Preparer toutes les machines"
+  hosts: labo
+  become: true
+  roles:
+    - acces_labo
+
+# 2. Cache de paquets : seulement si utiliser_cache_apt est a true (group_vars/all.yml)
+- name: "Cache de paquets sur le proxy"
+  hosts: aptcache
+  become: true
+  roles:
+    - role: apt_cache
+      when: utiliser_cache_apt | bool
+
+# 3. Configuration commune (nom, fuseau horaire, DNS)
+- name: "Configuration commune"
+  hosts: labo
+  become: true
+  roles:
+    - common
+
+# 4. Les services, un playbook chacun
+- ansible.builtin.import_playbook: deploy_dns.yml
+- ansible.builtin.import_playbook: deploy_dhcp.yml
+- ansible.builtin.import_playbook: deploy_bdd.yml
+- ansible.builtin.import_playbook: deploy_web.yml
+- ansible.builtin.import_playbook: deploy_proxy.yml
+- ansible.builtin.import_playbook: deploy_backup.yml
+
+# 5. Le poste client (bureau graphique)
+- ansible.builtin.import_playbook: deploy_poste_client.yml
+
+# Le mini SIEM s'ajoute ensuite avec : playbooks/mini-siem.yml

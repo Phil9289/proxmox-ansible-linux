@@ -1,4 +1,6 @@
-- name: Déploiement des serveurs Web (web et web2)
+---
+# Serveurs web (Apache + PHP)
+- name: "Déploiement des serveurs Web (web et web2)"
   hosts: svc_web
   become: true
   roles:

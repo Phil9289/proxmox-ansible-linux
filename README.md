@@ -1,84 +1,98 @@
-# Projet d'intégration Linux - Serveurs déployés avec Ansible
+# Labo Ansible sur GNS3 (branche `verification-claude`)
 
-Dépôt du projet d'intégration (AEC v2 - Serveur Linux).
-Déploiement automatisé du labo GNS3 (Proxmox + hyperviseur) avec **Ansible**.
+Ansible cree les machines dans GNS3, installe les services, puis ajoute un mini SIEM.
 
-## Équipe
+## Quel dossier regarder ?
 
-| Membre | Rôle / responsabilité |
+| Dossier | Contenu |
 |---|---|
-| Membre 1 | Infrastructure Proxmox + GNS3, serveur Ansible, rôle `common`, DHCP, DNS |
-| Membre 2 | Web, MariaDB, répartition de charge, sauvegarde, client Desktop, documentation |
+| **`ansible-lab-phil/`** | **le projet a jour** |
+| `ancien-equipe/` | ancien travail d'equipe, garde pour reference, non utilise |
 
-Enseignant ajouté au dépôt avec droits en écriture.
+## Les machines (reseau 192.168.50.0/24)
 
-> Note : l'énoncé demande une équipe de 3 ou 4 étudiants ; ce projet est réalisé en
-> équipe de 2. À signaler à l'enseignant lors du suivi.
+| Machine | Adresse | Role |
+|---|---|---|
+| VYOS-1 | .1 | routeur : adresses, DNS de repli, acces Internet |
+| ansible | .101 | controleur : on lance tout d'ici |
+| dns | .100 | BIND9 |
+| web, web2 | .102, .107 | Apache + PHP |
+| dhcp | .103 | Kea |
+| bdd | .104 | MariaDB |
+| backup | .105 | sauvegarde chaque nuit |
+| proxy | .108 | Nginx, repartit entre web et web2 |
+| desktop | .150 | poste client graphique (console VNC) |
+| siem | .109 | ajoute par le mini SIEM : Loki + Grafana |
 
-## Architecture réelle (labo GNS3)
+Au depart, GNS3 contient seulement : NAT, VYOS-1, Switch1 et ansible.
 
-Réseau interne du labo : **192.168.50.0/24**, passerelle `192.168.50.1` (routeur VYOS-1).
-Les VM ne sont **pas pontées** au LAN : elles ne sont joignables que par la console VNC de la VM GNS3
-(`172.16.152.65:5900-5906`). Le pilotage Ansible se fait depuis la VM **ansible** (elle-même dans le labo).
-
-| Rôle | Hostname | Adresse | VNC | Service |
-|---|---|---|---|---|
-| Contrôle | ansible | 192.168.50.101 | 5902 | Ansible |
-| DNS | dns | 192.168.50.100 | 5900 | BIND9 (zones directe + inverse, forwarders) |
-| Web | web | 192.168.50.102 | 5901 | Apache2 + virtualhosts |
-| DHCP | dhcp | 192.168.50.103 | 5903 | isc-dhcp-server |
-| BDD | mariadb | 192.168.50.104 | 5904 | MariaDB |
-| Sauvegarde | backup | 192.168.50.105 | 5905 | rsync/tar + mysqldump + cron |
-| Client | desktop | 192.168.50.106 | 5906 | Ubuntu Desktop (DHCP) |
-
-Compte des VM : `osboxes` / `osboxes.org` (déjà renseigné dans `inventory.ini`).
-Le nœud « ansible » existe dans GNS3 mais son IP reste **à confirmer** (supposée .101).
-
-## Structure du dépôt
-
-```
-projet-integration-ansible/
-├── ansible.cfg            # Configuration Ansible
-├── inventory.ini          # Inventaire des machines (labo réel)
-├── site.yml               # Playbook principal (appelle tous les rôles)
-├── group_vars/all.yml     # Variables communes (IP, domaine, mots de passe)
-├── roles/                 # Un rôle par service
-│   ├── common/  dhcp/  dns/  web/  bdd/  haproxy/  backup/
-└── docs/
-    ├── 01-Commandes-essentielles.md
-    ├── 02-Journal-de-bord.md
-    ├── 03-Proxmox-GNS3.md
-    ├── 04-Planification.md
-    ├── 05-GitHub-etapes.md
-    └── 06-Lab-GNS3-reel.md
-```
-
-## Démarrage rapide
+## Les commandes (sur la machine ansible)
 
 ```bash
-# 1. Vérifier la connexion à toutes les machines
-ansible all -m ping
-
-# 2. Installer les rôles depuis le dépôt
-ansible-galaxy install -r requirements.yml
-
-# 3. Tout déployer
-ansible-playbook site.yml
-
-# 4. Ne déployer qu'un service
-ansible-playbook site.yml --tags dhcp
-ansible-playbook site.yml -l web
+cd ~/proxmox-ansible-linux/ansible-lab-phil
+ansible-playbook playbooks/infrastructure.yml -e gns3_hote=ADRESSE_DE_LA_VM_GNS3
+ansible-playbook playbooks/site.yml
+ansible-playbook playbooks/mini-siem.yml -e gns3_hote=ADRESSE_DE_LA_VM_GNS3
 ```
 
-## Documentation
+Facultatif, avec Internet : `ansible-playbook playbooks/interfaces.yml`
 
-- `docs/01-Commandes-essentielles.md` : **toutes les commandes utiles** (Proxmox, GNS3, Ansible, réseau, DNS, git...).
-- `docs/03-Proxmox-GNS3.md` : installation Proxmox + création de la VM GNS3.
-- `docs/04-Planification.md` : découpage des tâches pour le board GitHub.
-- `docs/05-GitHub-etapes.md` : créer le dépôt, ajouter les membres, pousser le code.
-- `docs/06-Lab-GNS3-reel.md` : état réel du labo et points à compléter.
-- `docs/02-Journal-de-bord.md` : journal des activités (à tenir à chaque séance).
+| Page | Adresse |
+|---|---|
+| Site web (par le proxy) | http://192.168.50.108 |
+| Grafana (admin / admin la premiere fois) | http://192.168.50.109:3000 |
+| Uptime Kuma (compte cree a la premiere visite) | http://192.168.50.109:3001 |
+| Semaphore (d'abord `sudo creer-admin-semaphore` sur siem) | http://192.168.50.109:3002 |
 
-## Suivi hebdomadaire
+Ces pages se voient depuis le reseau du labo, par exemple avec le navigateur du poste desktop.
 
-Voir `docs/04-Planification.md` et l'onglet **Projects** du dépôt GitHub.
+## Installer au cegep
+
+Il faut le fichier `labo-ecole.gns3project` (il n'est pas sur GitHub, il est trop gros).
+La VM GNS3 doit avoir la virtualisation imbriquee, au moins 24 Go de RAM et 12 coeurs.
+
+1. Dans GNS3 : **File > Import portable project**, choisir le fichier, garder le nom `labo-ecole`.
+2. Demarrer **VYOS-1**, attendre une minute, puis demarrer **ansible**.
+3. Ouvrir la console d'ansible (compte `osboxes`) et lancer les commandes ci-dessus.
+
+## Comment le projet est range
+
+```
+ansible-lab-phil/
+  ansible.cfg
+  inventory/
+    hosts.ini          qui est dans quel groupe
+    group_vars/        les variables (all.yml = communes, svc_xxx.yml = par service)
+    host_vars/         variables d'une seule machine
+  playbooks/           ce qu'on lance
+  roles/<nom>/
+    tasks/             les actions
+    templates/         les fichiers de configuration a trous {{ variable }}
+    defaults/          les valeurs par defaut du role
+    handlers/          les redemarrages de service
+  taches/              la creation des machines dans GNS3
+```
+
+## Ou changer quoi ?
+
+| Je veux changer | Variable | Fichier (dans `ansible-lab-phil/`) |
+|---|---|---|
+| l'adresse de la VM GNS3 | `gns3_hote` | `inventory/group_vars/all.yml` |
+| le nom du projet GNS3 | `gns3_projet` | `inventory/group_vars/all.yml` |
+| les machines creees (RAM, coeurs, MAC) | `infra_noeuds`, `siem_noeuds` | `inventory/group_vars/all.yml` |
+| le domaine `lab.local` | `domaine_local` | `inventory/group_vars/all.yml` |
+| la base de donnees du site | `app_db_name`, `app_db_user`, `app_db_password` | `inventory/group_vars/all.yml` |
+| telecharger les paquets (machines vides) | `maj_paquets`, `utiliser_cache_apt` | `inventory/group_vars/all.yml` |
+| les noms DNS | `enregistrements_a`, `enregistrements_cname` | `inventory/group_vars/svc_dns.yml` |
+| (apres un changement DNS, augmenter) | `dns_serial` | `inventory/group_vars/svc_dns.yml` |
+| la plage DHCP | `dhcp_range_start`, `dhcp_range_end` | `inventory/group_vars/svc_dhcp.yml` |
+| les serveurs derriere le proxy | `web_backends` | `inventory/group_vars/svc_proxy.yml` |
+| ce qui est sauvegarde, combien de jours | `web_sources`, `backup_retention_days` | `inventory/group_vars/svc_backup.yml` |
+| le dossier du site web | `racine_web` | `inventory/group_vars/svc_web.yml` |
+| le titre affiche par web et web2 | `serveur_banniere_env` | `inventory/host_vars/web.yml`, `web2.yml` |
+| le second compte du desktop | `utilisateur_2` | `roles/poste_client/defaults/main.yml` |
+| la duree des journaux | `retention_jours` | `roles/grafana_loki/defaults/main.yml` |
+
+Dans VS Code, `Ctrl+Maj+F` puis le nom de la variable montre partout ou elle sert.
+
+Les mots de passe de ce depot sont des mots de passe de labo : le depot est public.

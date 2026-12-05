@@ -1,8 +1,5 @@
 ---
-# Handler du role apt_cache.
-# Un handler ne s'execute QUE si une tache qui le declare a reellement change
-# quelque chose. Ici : on ne redemarre le cache que s'il vient d'etre installe
-# ou reconfigurer, jamais a chaque passage du playbook.
+# Redemarre le service seulement si sa configuration a change.
 
 - name: Redemarrer apt-cacher-ng
   ansible.builtin.systemd:

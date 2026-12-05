@@ -1,3 +1,6 @@
+---
+# Configuration de base de toutes les machines.
+
 - name: Définir le nom d'hôte du serveur
   ansible.builtin.hostname:
     name: "{{ inventory_hostname }}"
@@ -20,40 +23,23 @@
     dest: /etc/apt/apt.conf.d/99cache-labo
     mode: "0644"
     content: |
-      // Fichier ecrit par Ansible (role common). Ne pas modifier a la main.
-      //
-      // Tous les telechargements de paquets passent par le cache du labo.
-      // Le premier qui demande un paquet le telecharge vraiment ; les suivants
-      // le recoivent depuis le labo, sans ressortir sur Internet.
-      //
-      // Cette machine n'HEBERGE PAS le cache : elle s'en sert.
+      // Ecrit par Ansible (role common).
       Acquire::http::Proxy "http://{{ apt_cache_ip }}:{{ apt_cache_port }}";
-      //
-      // HTTPS : DIRECT, sans passer par le cache. Et c'est obligatoire, pas un
-      // choix. Un cache de paquets ne peut pas mettre en cache du HTTPS chiffre :
-      // apt-cacher-ng refuse alors le tunnel et repond
-      //     "Invalid response from proxy: HTTP/1.0 403 CONNECT denied
-      //      (ask the admin to allow HTTPS tunnels)"
-      // Consequence quand on l'oublie : les depots HTTPS (Wazuh, Grafana) sont
-      // bloques, alors que les depots Ubuntu, en HTTP, continuent de marcher.
-      // Le probleme ne se voit donc qu'au moment d'installer un depot HTTPS.
+      // HTTPS en direct : apt-cacher-ng refuse les connexions chiffrees.
       Acquire::https::Proxy "DIRECT";
   when: utiliser_cache_apt | bool and ansible_host != apt_cache_ip
-  # when = ne pas appliquer cette tache sur la machine qui heberge le cache :
-  # elle se servirait elle-meme, ce qui n'a aucun sens et peut bloquer apt.
 
 - name: Mettre à jour le cache APT et installer les utilitaires de base
   ansible.builtin.apt:
     name: "{{ paquets_communs }}"
     state: present
     update_cache: "{{ maj_paquets | bool }}"
-  # Cette tache vient justement APRES celle du dessus : par defaut, Ansible
-  # execute les taches dans l'ordre du fichier. L'ordre a donc son importance ici.
 
 - name: Configurer le fuseau horaire du serveur
   community.general.timezone:
     name: "{{ timezone_serveur }}"
 
+# systemd-resolved reecrirait notre fichier resolv.conf, donc on l'arrete
 - name: Collecter l'état des services système
   ansible.builtin.service_facts:
 

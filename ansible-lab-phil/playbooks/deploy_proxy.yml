@@ -1,9 +1,8 @@
-- name: Déploiement du serveur Reverse Proxy / Load Balancer (Nginx)
+---
+# Proxy Nginx devant les deux serveurs web
+- name: "Déploiement du serveur Reverse Proxy / Load Balancer (Nginx)"
   hosts: svc_proxy
   become: true
-
   roles:
-    - role: common
-      tags: [common, base]
-    - role: proxy_nginx
-      tags: [proxy, nginx]
+    - common
+    - proxy_nginx

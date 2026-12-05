@@ -1,4 +1,6 @@
-- name: Déploiement du serveur MariaDB
+---
+# Base de donnees MariaDB
+- name: "Déploiement du serveur MariaDB"
   hosts: svc_bdd
   become: true
   roles:

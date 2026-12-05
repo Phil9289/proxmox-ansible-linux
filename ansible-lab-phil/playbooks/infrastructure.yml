@@ -3,8 +3,7 @@
 # infrastructure.yml - cree le labo a partir de presque rien.
 #
 # AU DEPART dans GNS3 : NAT, VyOS, le commutateur et le controleur Ansible.
-# (Le commutateur doit deja exister : le controleur a besoin du reseau pendant
-# qu'il travaille.)
+# (Le commutateur doit deja exister : le controleur a besoin du reseau pour travailler.)
 # A LA FIN : dns, web, web2, dhcp, bdd, backup, proxy et desktop crees depuis le
 # gabarit preinstalle, cables et demarres.
 #
