@@ -54,11 +54,16 @@
     enabled: true
     state: started
 
+# Attendre que Loki ecoute VRAIMENT sur son port.
+# Un service "active" n'est pas un service qui ecoute : Loki, comme Grafana,
+# a besoin de temps pour ouvrir son port apres son demarrage, surtout au tout
+# premier lancement ou il cree ses fichiers. 60 secondes suffisaient sur une
+# machine rapide, pas sur une VM de labo.
 - name: Attendre que l'API de Loki ecoute
   ansible.builtin.wait_for:
     port: "{{ loki_port }}"
     host: 127.0.0.1
-    timeout: 60
+    timeout: 300
 
 - name: Preparer Grafana pour que la source Loki existe deja a l'ouverture
   ansible.builtin.template:
@@ -76,11 +81,21 @@
     enabled: true
     state: started
 
+# Attendre que l'interface web de Grafana reponde sur son port.
+#
+# C'est ici que le deploiement a echoue une premiere fois, et l'erreur etait
+# trompeuse : "Timeout when waiting for 127.0.0.1:3000" fait penser a Grafana
+# en panne, alors que son journal montrait un demarrage parfaitement sain
+# (migrations terminees, service web en cours d'initialisation). Au tout
+# premier demarrage, Grafana cree sa base SQLite et la migre : sur une VM de
+# labo, cela depasse une minute, et les 90 secondes d'origine ne suffisaient
+# pas. La lecon : quand un service ne repond pas, lire son journal avant de
+# conclure qu'il est casse, et allonger le delai avant de chercher un bug.
 - name: Attendre que l'interface web de Grafana reponde
   ansible.builtin.wait_for:
     port: "{{ grafana_port }}"
     host: 127.0.0.1
-    timeout: 90
+    timeout: 300
 
 - name: Verifier que Loki est pret a recevoir des journaux
   ansible.builtin.uri:
