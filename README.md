@@ -43,6 +43,14 @@ ansible-playbook playbooks/reconstruire.yml
 ```
 
 Au cegep, ajouter `-e gns3_hote=ADRESSE_DE_LA_VM_GNS3` a ces deux commandes.
+Destructions partielles (meme `-e confirme=oui`) :
+
+| Playbook | Supprime | Puis reconstruire avec |
+|---|---|---|
+| `detruire-web.yml` | web, web2 | `reconstruire.yml --limit localhost,web,web2` |
+| `detruire-serveurs.yml` | tout sauf siem et desktop | `reconstruire.yml --limit 'all:!siem:!desktop,localhost'` |
+| `detruire-infrastructure.yml` | tout | `reconstruire.yml` |
+
 `destroy-config.yml` est different : il desinstalle les paquets, il faut ensuite Internet.
 
 Facultatif, avec Internet : `ansible-playbook playbooks/interfaces.yml`

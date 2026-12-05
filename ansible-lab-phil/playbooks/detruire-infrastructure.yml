@@ -4,7 +4,8 @@
 # son reseau et ne peut plus rien reconstruire.
 #
 #   ansible-playbook playbooks/detruire-infrastructure.yml -e confirme=oui
-#   ... -e confirme=oui -e seulement=web2      une seule machine
+#   ... -e confirme=oui -e seulement=web,web2    seulement ces machines
+#   ... -e confirme=oui -e garder=siem,desktop   tout sauf ces machines
 #
 # Ensuite : playbooks/reconstruire.yml (ou reconstruire.yml --limit web2,localhost)
 - name: "Detruire les machines du labo dans GNS3"
@@ -41,12 +42,15 @@
         url: "{{ gns3_url }}/projects/{{ pid }}/nodes"
       register: r_noeuds
 
-    # Tous les noms de infra_noeuds et siem_noeuds, ou seulement celui demande
+    # Tous les noms de infra_noeuds et siem_noeuds, moins ceux a garder
     - name: Choisir les machines
+      vars:
+        toutes: "{{ (infra_noeuds + siem_noeuds) | map(attribute='nom') | list }}"
+        choisies: "{{ seulement.split(',') if seulement is defined else toutes }}"
       ansible.builtin.set_fact:
-        noms: "{{ [seulement] if seulement is defined else (infra_noeuds + siem_noeuds) | map(attribute='nom') | list }}"
+        noms: "{{ choisies | difference((garder | default('')).split(',')) }}"
 
-    - name: Ce nom doit etre une machine creee par Ansible
+    - name: Ces noms doivent etre des machines creees par Ansible
       ansible.builtin.assert:
         that: noms is subset((infra_noeuds + siem_noeuds) | map(attribute='nom') | list)
         quiet: true
