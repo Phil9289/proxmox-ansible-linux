@@ -1,10 +1,10 @@
 ---
 # ===========================================================================
-# kuma.yml - cree la machine kuma (.109) et y installe Uptime Kuma 2.
+# kuma.yml - cree la machine kuma (.110) et y installe Uptime Kuma 2.
 # Demande Internet (Docker et l'image sont telecharges).
 #   ansible-playbook playbooks/kuma.yml
 # Ensuite : reparation-installer.yml puis kuma-sondes.yml
-# Page : http://192.168.50.109:3001
+# Page : http://192.168.50.110:3001
 # ===========================================================================
 - name: "Uptime Kuma - creer la machine dans GNS3"
   hosts: localhost

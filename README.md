@@ -1,6 +1,6 @@
 # Labo Ansible sur GNS3 (branche `verification-claude`)
 
-Ansible cree les machines dans GNS3, installe les services, puis une surveillance (Uptime Kuma) qui repare les serveurs web.
+Ansible cree les machines dans GNS3, installe les services, puis ajoute un mini SIEM.
 
 ## Quel dossier regarder ?
 
@@ -22,7 +22,8 @@ Ansible cree les machines dans GNS3, installe les services, puis une surveillanc
 | backup | .105 | sauvegarde chaque nuit |
 | proxy | .108 | Nginx, repartit entre web et web2 |
 | desktop | .150 | poste client graphique (console VNC) |
-| kuma | .109 | surveillance : Uptime Kuma (ajoutee par `kuma.yml`) |
+| siem | .109 | ajoute par `mini-siem.yml` : Loki + Grafana |
+| kuma | .110 | ajoute par `kuma.yml` : Uptime Kuma |
 
 Au depart, GNS3 contient seulement : NAT, VYOS-1, Switch1 et ansible.
 
@@ -32,7 +33,7 @@ Au depart, GNS3 contient seulement : NAT, VYOS-1, Switch1 et ansible.
 cd ~/proxmox-ansible-linux/ansible-lab-phil
 ansible-playbook playbooks/infrastructure.yml -e gns3_hote=ADRESSE_DE_LA_VM_GNS3
 ansible-playbook playbooks/site.yml
-ansible-playbook playbooks/kuma.yml -e gns3_hote=ADRESSE_DE_LA_VM_GNS3
+ansible-playbook playbooks/mini-siem.yml -e gns3_hote=ADRESSE_DE_LA_VM_GNS3
 ```
 
 Pour une demonstration : tout supprimer puis tout refaire.
@@ -40,9 +41,6 @@ Pour une demonstration : tout supprimer puis tout refaire.
 ```bash
 ansible-playbook playbooks/detruire-infrastructure.yml -e confirme=oui
 ansible-playbook playbooks/reconstruire.yml
-ansible-playbook playbooks/kuma.yml
-ansible-playbook playbooks/reparation-installer.yml
-ansible-playbook playbooks/kuma-sondes.yml
 ```
 
 Au cegep, ajouter `-e gns3_hote=ADRESSE_DE_LA_VM_GNS3` a ces deux commandes.
@@ -51,15 +49,19 @@ Destructions partielles (meme `-e confirme=oui`) :
 | Playbook | Supprime | Puis reconstruire avec |
 |---|---|---|
 | `detruire-web.yml` | web, web2 | `reconstruire.yml --limit localhost,web,web2` |
-| `detruire-serveurs.yml` | tout sauf kuma et desktop | `reconstruire.yml --limit 'all:!kuma:!desktop,localhost'` |
+| `detruire-serveurs.yml` | tout sauf siem, kuma et desktop | `reconstruire.yml --limit 'all:!siem:!desktop:!kuma,localhost'` |
 | `detruire-infrastructure.yml` | tout | `reconstruire.yml` |
 
 `destroy-config.yml` est different : il desinstalle les paquets, il faut ensuite Internet.
 
+Facultatif, avec Internet : `ansible-playbook playbooks/interfaces.yml`
+
 | Page | Adresse |
 |---|---|
 | Site web (par le proxy) | http://192.168.50.108 |
-| Uptime Kuma (compte `admin`, mot de passe choisi au lancement de `kuma-sondes.yml`) | http://192.168.50.109:3001 |
+| Grafana (admin / admin la premiere fois) | http://192.168.50.109:3000 |
+| Uptime Kuma (compte `admin`, mot de passe choisi au lancement de `kuma-sondes.yml`) | http://192.168.50.110:3001 |
+| Semaphore (d'abord `sudo creer-admin-semaphore` sur siem) | http://192.168.50.109:3002 |
 
 Ces pages se voient depuis le reseau du labo, par exemple avec le navigateur du poste desktop.
 
@@ -85,9 +87,6 @@ ansible-playbook playbooks/kuma-sondes.yml
 | reparer a la main | `ansible-playbook playbooks/reparer.yml -e cible=web` |
 
 Mettre en pause avant de lancer soi-meme une destruction ou une reconstruction.
-
-L'ancienne version avec le mini SIEM (Loki, Grafana, Semaphore) est conservee dans la branche
-`sauvegarde-avec-siem`.
 
 ## Installer au cegep
 
@@ -122,7 +121,7 @@ ansible-lab-phil/
 |---|---|---|
 | l'adresse de la VM GNS3 | `gns3_hote` | `inventory/group_vars/all.yml` |
 | le nom du projet GNS3 | `gns3_projet` | `inventory/group_vars/all.yml` |
-| les machines creees (RAM, coeurs, MAC) | `infra_noeuds`, `kuma_noeuds` | `inventory/group_vars/all.yml` |
+| les machines creees (RAM, coeurs, MAC) | `infra_noeuds`, `siem_noeuds`, `kuma_noeuds` | `inventory/group_vars/all.yml` |
 | le domaine `lab.local` | `domaine_local` | `inventory/group_vars/all.yml` |
 | la base de donnees du site | `app_db_name`, `app_db_user`, `app_db_password` | `inventory/group_vars/all.yml` |
 | telecharger les paquets (machines vides) | `maj_paquets`, `utiliser_cache_apt` | `inventory/group_vars/all.yml` |
@@ -134,6 +133,7 @@ ansible-lab-phil/
 | le dossier du site web | `racine_web` | `inventory/group_vars/svc_web.yml` |
 | le titre affiche par web et web2 | `serveur_banniere_env` | `inventory/host_vars/web.yml`, `web2.yml` |
 | le second compte du desktop | `utilisateur_2` | `roles/poste_client/defaults/main.yml` |
+| la duree des journaux | `retention_jours` | `roles/grafana_loki/defaults/main.yml` |
 
 Dans VS Code, `Ctrl+Maj+F` puis le nom de la variable montre partout ou elle sert.
 

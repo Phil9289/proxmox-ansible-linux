@@ -1,7 +1,8 @@
 ---
-# Supprime les serveurs mais garde les deux machines lourdes : kuma et desktop.
+# Supprime les serveurs mais garde les deux machines lourdes : siem, kuma et desktop.
+# Les serveurs recrees recoivent de nouveau Promtail et se rebranchent au siem.
 #   ansible-playbook playbooks/detruire-serveurs.yml -e confirme=oui
-#   ansible-playbook playbooks/reconstruire.yml --limit 'all:!kuma:!desktop,localhost'
+#   ansible-playbook playbooks/reconstruire.yml --limit 'all:!siem:!desktop:!kuma,localhost'
 - ansible.builtin.import_playbook: detruire-infrastructure.yml
   vars:
-    garder: "kuma,desktop"
+    garder: "siem,desktop,kuma"

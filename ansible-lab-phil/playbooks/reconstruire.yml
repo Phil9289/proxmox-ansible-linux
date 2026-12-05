@@ -1,7 +1,7 @@
 ---
-# Recree les machines manquantes et leurs services. La surveillance est a part (kuma.yml).
+# Tout reconstruire en une commande : les machines, les services, le mini SIEM.
+#
 #   ansible-playbook playbooks/reconstruire.yml
-# Pour web et web2 seulement :
-#   ansible-playbook playbooks/reconstruire.yml --limit localhost,web,web2
 - ansible.builtin.import_playbook: infrastructure.yml
 - ansible.builtin.import_playbook: site.yml
+- ansible.builtin.import_playbook: mini-siem.yml

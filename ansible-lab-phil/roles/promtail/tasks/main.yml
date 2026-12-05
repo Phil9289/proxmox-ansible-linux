@@ -1,0 +1,45 @@
+---
+# Promtail lit les journaux de la machine et les envoie a Loki.
+
+- name: Installer la cle du depot Grafana
+  ansible.builtin.get_url:
+    url: "https://apt.grafana.com/gpg.key"
+    dest: /usr/share/keyrings/grafana.gpg
+    mode: "0644"
+
+- name: Declarer le depot Grafana (Promtail y vit aussi)
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/usr/share/keyrings/grafana.gpg] https://apt.grafana.com stable main"
+    filename: grafana
+    update_cache: "{{ maj_paquets | bool }}"
+    state: present
+
+- name: Installer Promtail
+  ansible.builtin.apt:
+    name: promtail
+    state: present
+    update_cache: "{{ maj_paquets | bool }}"
+
+- name: Ecrire la configuration de Promtail
+  ansible.builtin.template:
+    src: promtail-config.yml.j2
+    dest: /etc/promtail/config.yml
+    mode: "0644"
+  notify: Redemarrer Promtail
+
+- name: Demarrer Promtail et l'activer au demarrage
+  ansible.builtin.systemd:
+    name: promtail
+    enabled: true
+    state: started
+
+- name: Verifier que Promtail tourne
+  ansible.builtin.command:
+    cmd: systemctl is-active promtail
+  register: etat_promtail
+  changed_when: false
+  failed_when: etat_promtail.stdout | trim != "active"
+
+- name: Afficher le resultat pour cette machine
+  ansible.builtin.debug:
+    msg: "{{ inventory_hostname }} : Promtail {{ etat_promtail.stdout | trim }}, envoi vers {{ supervision_ip }}:{{ loki_port }}"

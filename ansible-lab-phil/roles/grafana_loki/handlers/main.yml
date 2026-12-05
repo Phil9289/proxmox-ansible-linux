@@ -1,0 +1,12 @@
+---
+# Redemarre le service seulement si sa configuration a change.
+
+- name: Redemarrer Loki
+  ansible.builtin.systemd:
+    name: loki
+    state: restarted
+
+- name: Redemarrer Grafana
+  ansible.builtin.systemd:
+    name: grafana-server
+    state: restarted

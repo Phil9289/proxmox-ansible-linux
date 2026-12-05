@@ -1,0 +1,15 @@
+# Fichier ecrit par Ansible (role grafana_loki). Ne pas modifier a la main.
+#
+# Grace a ce fichier dans le dossier "provisioning", Grafana cree la source
+# Loki LUI-MEME au demarrage. Sans ca, il faudrait ajouter la source a la main
+# dans l'interface apres chaque reinstallation : ce n'est pas rejouable, donc
+# ce n'est pas Ansible.
+apiVersion: 1
+
+datasources:
+  - name: Loki
+    type: loki
+    access: proxy
+    url: http://127.0.0.1:{{ loki_port }}
+    isDefault: true
+    editable: false

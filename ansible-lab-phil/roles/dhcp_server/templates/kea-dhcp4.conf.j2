@@ -14,7 +14,7 @@
         "pools": [ { "pool": "{{ dhcp_range_start }} - {{ dhcp_range_end }}" } ],
         "reservations": [
           { "hw-address": "{{ controleur_mac }}", "ip-address": "192.168.50.101" },
-{% for n in (infra_noeuds + kuma_noeuds) %}
+{% for n in (infra_noeuds + siem_noeuds + kuma_noeuds) %}
           { "hw-address": "{{ n.mac }}", "ip-address": "{{ n.ip }}" }{{ "," if not loop.last else "" }}
 {% endfor %}
         ],

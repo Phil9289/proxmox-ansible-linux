@@ -1,0 +1,7 @@
+---
+# Redemarre le service seulement si sa configuration a change.
+
+- name: Redemarrer Promtail
+  ansible.builtin.systemd:
+    name: promtail
+    state: restarted
