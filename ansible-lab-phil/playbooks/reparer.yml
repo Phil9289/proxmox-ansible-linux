@@ -1,7 +1,7 @@
 ---
 # ===========================================================================
-# reparer.yml - repare un serveur web, du moyen le plus leger au plus lourd :
-#   1. redemarrer Apache si la machine repond ;
+# reparer.yml - repare web, web2 ou proxy, du moyen le plus leger au plus lourd :
+#   1. redemarrer le service (Apache ou Nginx), et le reinstaller s'il a disparu ;
 #   2. demarrer la VM si elle est eteinte ;
 #   3. la detruire et la reconstruire si le reste echoue ou si elle n'existe plus.
 #
@@ -17,12 +17,12 @@
   vars_files:
     - ../inventory/group_vars/all.yml
   tasks:
-    - name: Seuls web et web2 peuvent etre repares
+    - name: Seuls web, web2 et proxy peuvent etre repares
       ansible.builtin.assert:
         that:
           - cible is defined
-          - cible.split(',') is subset(['web', 'web2'])
-        fail_msg: "Utiliser -e cible=web, cible=web2 ou cible=web,web2"
+          - cible.split(',') is subset(['web', 'web2', 'proxy'])
+        fail_msg: "Utiliser -e cible=web, web2, proxy ou une liste : cible=web,web2"
         quiet: true
 
     - name: Verifier les pages
@@ -76,20 +76,35 @@
       when: item is succeeded
       changed_when: false
 
-- name: "Reparation - niveau 1 : redemarrer Apache"
+- name: "Reparation - niveau 1 : redemarrer ou reinstaller le service"
   hosts: joignables
   gather_facts: false
   become: true
+  vars:
+    # le service et le role Ansible de chaque machine reparable
+    service: "{{ 'nginx' if inventory_hostname == 'proxy' else 'apache2' }}"
+    role_service: "{{ 'proxy_nginx' if inventory_hostname == 'proxy' else 'web_apache' }}"
   tasks:
     - name: Oublier l'ancienne connexion SSH
       ansible.builtin.meta: reset_connection
 
-    - name: Redemarrer Apache
-      ansible.builtin.service:
-        name: apache2
-        state: restarted
-      ignore_errors: true          # si ca echoue, le niveau 3 prend le relais
+    - name: Redemarrer le service, sinon le reinstaller
       ignore_unreachable: true
+      block:
+        - name: Redemarrer le service
+          ansible.builtin.service:
+            name: "{{ service }}"
+            state: restarted
+      rescue:                      # le service n'existe plus : on rejoue son role
+        - name: Lire les informations de la machine
+          ansible.builtin.setup:
+
+        - name: Reinstaller le service avec son role Ansible
+          ansible.builtin.include_role:
+            name: "{{ role_service }}"
+            apply:
+              become: true
+              ignore_errors: true  # si ca echoue, le niveau 3 prend le relais
 
 - name: "Reparation - niveau 3 : recreer les VM toujours en panne"
   hosts: localhost
@@ -115,6 +130,27 @@
     - name: Retenir les machines a reconstruire
       ansible.builtin.set_fact:
         a_refaire: "{{ page2.results | selectattr('failed') | map(attribute='item') | list }}"
+
+    # Le proxy affiche les pages de web et web2 : si les deux sont en panne,
+    # sa page echoue aussi. On ne detruit pas le proxy pour rien.
+    - name: Les serveurs web repondent-ils ?
+      ansible.builtin.uri:
+        url: "http://{{ item }}/"
+        timeout: 5
+      register: webs
+      ignore_errors: true
+      loop: "{{ infra_noeuds | selectattr('nom', 'in', ['web', 'web2']) | map(attribute='ip') | list }}"
+      when: "'proxy' in (a_refaire | map(attribute='nom'))"
+
+    - name: Garder le proxy si aucun serveur web ne repond
+      ansible.builtin.set_fact:
+        a_refaire: "{{ a_refaire | rejectattr('nom', 'equalto', 'proxy') | list }}"
+      when:
+        - webs.results is defined
+        - webs.results | rejectattr('failed') | list | length == 0
+        - proxy_present | bool
+      vars:
+        proxy_present: "{{ 'proxy' in ids and 'proxy' not in eteintes }}"
 
     - name: Detruire la VM defectueuse
       ansible.builtin.uri:
@@ -160,7 +196,7 @@
     - name: Appliquer les roles
       ansible.builtin.include_role:
         name: "{{ item }}"
-      loop: [acces_labo, common, web_apache]
+      loop: "{{ ['acces_labo', 'common', 'proxy_nginx' if inventory_hostname == 'proxy' else 'web_apache'] }}"
 
 - name: "Reparation - verification finale"
   hosts: localhost

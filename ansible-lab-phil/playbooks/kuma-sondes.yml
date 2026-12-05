@@ -1,7 +1,7 @@
 ---
 # ===========================================================================
 # kuma-sondes.yml - cree le compte admin d'Uptime Kuma, les sondes et
-# l'alerte qui declenche la reparation de web et web2.
+# l'alerte qui declenche la reparation de web, web2 et proxy.
 #   ansible-playbook playbooks/kuma.yml                 (installe Kuma)
 #   ansible-playbook playbooks/reparation-installer.yml (service + collection)
 #   ansible-playbook playbooks/kuma-sondes.yml          (demande le mot de passe)
@@ -42,7 +42,7 @@
           webhookContentType: json
           webhookAdditionalHeaders: "{{ {'X-Jeton': jeton} | to_json }}"
 
-    # Verification toutes les 20 s (minimum de Kuma). Seules web et web2 ont l'alerte.
+    # Verification toutes les 20 s (minimum de Kuma). Seules web, web2 et proxy ont l'alerte.
     - name: Sondes des serveurs web (avec reparation automatique)
       goodolclint.uptime_kuma.uptime_kuma_monitor:
         name: "{{ item.nom }}"
@@ -63,6 +63,10 @@
         monitor_type: http
         url: "http://{{ proxy_ip }}/"
         interval: 20
+        retry_interval: 20
+        max_retries: 0
+        timeout: 10
+        notification_names: [reparation]
 
     - name: Sonde du DNS
       goodolclint.uptime_kuma.uptime_kuma_monitor:

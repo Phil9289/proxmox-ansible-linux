@@ -15,7 +15,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-MACHINES = ("web", "web2")                      # seules machines reparables
+MACHINES = ("web", "web2", "proxy")             # seules machines reparables
 PAUSE = os.path.expanduser("~/reparation.pause")
 JOURNAL = os.path.expanduser("~/reparation.log")
 alertes = queue.Queue()

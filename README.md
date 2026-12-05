@@ -67,8 +67,8 @@ Ces pages se voient depuis le reseau du labo, par exemple avec le navigateur du 
 
 ## Surveillance et reparation automatique (demonstration)
 
-Uptime Kuma verifie `web` et `web2` toutes les 20 secondes. En cas de panne, il appelle
-un petit service sur `ansible`, qui lance `playbooks/reparer.yml` : redemarrer Apache,
+Uptime Kuma verifie `web`, `web2` et `proxy` toutes les 20 secondes. En cas de panne, il appelle
+un petit service sur `ansible`, qui lance `playbooks/reparer.yml` : redemarrer Apache ou Nginx (le reinstaller s'il a disparu),
 sinon demarrer la VM, sinon la detruire et la reconstruire.
 
 Installation, une seule fois (avec Internet) :

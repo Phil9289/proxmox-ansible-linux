@@ -65,3 +65,24 @@
       until: page is succeeded
       retries: 60
       delay: 5
+
+    # L'image contient deja le compte et les sondes : on branche aussi
+    # l'alerte de reparation sur la sonde du proxy (sans effet si c'est deja fait)
+    - name: Brancher l'alerte de reparation sur la sonde du proxy
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - uptime-kuma
+          - sqlite3
+          - /app/data/kuma.db
+          - >-
+            insert into monitor_notification (monitor_id, notification_id)
+            select m.id, n.id from monitor m, notification n
+            where m.name = 'proxy' and n.name = 'reparation' and not exists
+            (select 1 from monitor_notification x
+            where x.monitor_id = m.id and x.notification_id = n.id);
+            select changes();
+      register: branche
+      changed_when: branche.stdout | trim != '0'
+      failed_when: false           # Kuma neuf, sans sondes : rien a brancher
