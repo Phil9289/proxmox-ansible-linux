@@ -1,7 +1,8 @@
 ---
 # ===========================================================================
 # kuma.yml - cree la machine kuma (.110) et y installe Uptime Kuma 2.
-# Demande Internet (Docker et l'image sont telecharges).
+# La machine part de l'image verif-claude-kuma.qcow2, ou Docker et Uptime Kuma sont
+# deja la : rien n'est telecharge. Avec une image ordinaire, il faut Internet.
 #   ansible-playbook playbooks/kuma.yml
 # Ensuite : reparation-installer.yml puis kuma-sondes.yml
 # Page : http://192.168.50.110:3001
@@ -26,7 +27,13 @@
     - acces_labo
     - common
   tasks:
-    - name: Installer Docker
+    - name: Docker est-il deja dans l'image ?
+      ansible.builtin.stat:
+        path: /usr/bin/docker
+      register: docker
+
+    - name: Installer Docker s'il manque
+      when: not docker.stat.exists
       ansible.builtin.apt:
         name: docker.io
         state: present

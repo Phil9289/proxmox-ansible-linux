@@ -65,4 +65,4 @@ siem_noeuds:
 
 # Machine reservee a Uptime Kuma, ajoutee par kuma.yml (VyOS lui reserve .110)
 kuma_noeuds:
-  - { nom: "kuma", ip: "192.168.50.110", mac: "0c:4b:75:6d:61:00", port: 11, ram: 2048, cpus: 2, x: 420, y: 0, symbole: "server" }
+  - { nom: "kuma", ip: "192.168.50.110", mac: "0c:4b:75:6d:61:00", port: 11, ram: 2048, cpus: 2, x: 420, y: 0, symbole: "server", image: "verif-claude-kuma.qcow2" }
