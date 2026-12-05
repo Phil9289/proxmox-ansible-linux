@@ -4,7 +4,7 @@ set -euo pipefail
 DATE=$(date +%F_%H-%M-%S)
 
 # 1. Sauvegarde de la base MariaDB (bdd)
-mysqldump -h {{ bdd_ip }} -u {{ app_db_user }} -p'{{ app_db_password }}' \
+mariadb-dump -h {{ bdd_ip }} -u {{ app_db_user }} -p'{{ app_db_password }}' \
     --single-transaction --no-tablespaces {{ app_db_name }} \
     | gzip > "{{ backup_dir }}/bdd/{{ app_db_name }}_${DATE}.sql.gz"
 
