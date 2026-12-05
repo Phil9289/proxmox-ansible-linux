@@ -1,5 +1,5 @@
 - name: Déploiement du serveur DHCP (ISC DHCP)
-  hosts: dhcp
+  hosts: svc_dhcp
   become: true
   roles:
     - common

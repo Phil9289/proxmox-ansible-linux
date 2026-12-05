@@ -36,7 +36,7 @@
 
 - name: "SIEM Wazuh - serveur (gestionnaire, indexeur, tableau de bord)"
   # "name" ne sert qu'a l'affichage. Prends toujours un nom qui dit ce que fait le play.
-  hosts: siem
+  hosts: ancien_siem
   # Le groupe [siem] ne contient qu'une machine : 192.168.50.109.
   # C'est elle qui heberge les trois composants de Wazuh.
   become: true
@@ -66,7 +66,7 @@
     # Detail dans roles/wazuh_agent/tasks/main.yml
 
 - name: "SIEM Wazuh - verification : les agents sont-ils enregistres ?"
-  hosts: siem
+  hosts: ancien_siem
   become: true
   gather_facts: false
   # inutile d'interroger la machine ici : on ne fait qu'une lecture.

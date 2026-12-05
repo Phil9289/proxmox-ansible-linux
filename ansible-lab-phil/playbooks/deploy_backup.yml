@@ -1,5 +1,5 @@
 - name: Déploiement du serveur de sauvegarde
-  hosts: backup
+  hosts: svc_backup
   become: true
 
   roles:

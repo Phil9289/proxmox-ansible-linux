@@ -1,5 +1,5 @@
 - name: Déploiement du serveur Reverse Proxy / Load Balancer (Nginx)
-  hosts: proxy
+  hosts: svc_proxy
   become: true
 
   roles:

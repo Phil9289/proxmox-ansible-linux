@@ -1,5 +1,5 @@
 - name: Déploiement du serveur MariaDB
-  hosts: bdd
+  hosts: svc_bdd
   become: true
   roles:
     - common

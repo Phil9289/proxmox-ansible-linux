@@ -22,6 +22,16 @@
       //
       // Cette machine n'HEBERGE PAS le cache : elle s'en sert.
       Acquire::http::Proxy "http://{{ apt_cache_ip }}:{{ apt_cache_port }}";
+      //
+      // HTTPS : DIRECT, sans passer par le cache. Et c'est obligatoire, pas un
+      // choix. Un cache de paquets ne peut pas mettre en cache du HTTPS chiffre :
+      // apt-cacher-ng refuse alors le tunnel et repond
+      //     "Invalid response from proxy: HTTP/1.0 403 CONNECT denied
+      //      (ask the admin to allow HTTPS tunnels)"
+      // Consequence quand on l'oublie : les depots HTTPS (Wazuh, Grafana) sont
+      // bloques, alors que les depots Ubuntu, en HTTP, continuent de marcher.
+      // Le probleme ne se voit donc qu'au moment d'installer un depot HTTPS.
+      Acquire::https::Proxy "DIRECT";
   when: ansible_host != apt_cache_ip
   # when = ne pas appliquer cette tache sur la machine qui heberge le cache :
   # elle se servirait elle-meme, ce qui n'a aucun sens et peut bloquer apt.
