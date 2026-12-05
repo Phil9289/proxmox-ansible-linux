@@ -118,6 +118,10 @@
     url: "http://127.0.0.1:{{ loki_port }}/ready"
     status_code: [200]
   register: loki_pret
+  # Loki repond 503 pendant sa mise en route : on insiste au lieu d echouer.
+  until: loki_pret.status | default(0) == 200
+  retries: 30
+  delay: 10
   changed_when: false
   # Garde-fou de fin : /ready est la reponse officielle de Loki a la question
   # « es-tu operationnel ? ». Si Loki ne repond pas, tout le reste donnera
