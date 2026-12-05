@@ -1,0 +1,64 @@
+---
+# ===========================================================================
+# interfaces.yml - deux interfaces web sur la VM siem, pour les comparer.
+#   Uptime Kuma  : http://192.168.50.109:3001  (etat des services du labo)
+#   Semaphore UI : http://192.168.50.109:3002  (lancer les playbooks en un clic)
+#
+# A lancer APRES mini-siem.yml. Contrairement au reste, il faut Internet :
+# Docker et les deux images sont telecharges.
+#
+# Aucun mot de passe n'est pose par ce playbook :
+#   Uptime Kuma  : le compte se cree a la premiere visite de la page.
+#   Semaphore    : sur la VM siem, lancer  sudo creer-admin-semaphore
+# ===========================================================================
+- name: "Interfaces web - Uptime Kuma et Semaphore UI"
+  hosts: supervision
+  become: true
+  vars:
+    interfaces:
+      - { nom: uptime-kuma, image: "louislam/uptime-kuma:1", port: "3001:3001", volume: "uptime-kuma:/app/data", env: "" }
+      - { nom: semaphore, image: "semaphoreui/semaphore:latest", port: "3002:3000", volume: "semaphore:/var/lib/semaphore", env: "-e SEMAPHORE_DB_DIALECT=bolt" }
+  tasks:
+    - name: Installer Docker
+      ansible.builtin.apt:
+        name: docker.io
+        state: present
+        update_cache: true
+        cache_valid_time: 86400
+
+    - name: Demarrer Docker
+      ansible.builtin.systemd:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Lancer les conteneurs absents
+      ansible.builtin.shell:
+        cmd: >-
+          docker container inspect {{ item.nom }} >/dev/null 2>&1 ||
+          (docker run -d --name {{ item.nom }} --restart unless-stopped
+          -p {{ item.port }} -v {{ item.volume }} {{ item.env }} {{ item.image }} && echo CREE)
+      register: lancement
+      changed_when: "'CREE' in lancement.stdout"
+      loop: "{{ interfaces }}"
+      loop_control:
+        label: "{{ item.nom }}"
+
+    - name: Installer l'aide pour creer le compte Semaphore
+      ansible.builtin.copy:
+        dest: /usr/local/bin/creer-admin-semaphore
+        mode: "0755"
+        content: |
+          #!/bin/sh
+          # Demande le mot de passe au clavier ; il n'est ecrit nulle part dans le depot.
+          printf 'Mot de passe pour le compte admin de Semaphore : '
+          stty -echo; read -r mdp; stty echo; echo
+          docker exec semaphore semaphore user add --admin --login admin \
+            --name Admin --email admin@lab.local --password "$mdp"
+
+    - name: Attendre les deux pages web
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: "{{ item }}"
+        timeout: 600
+      loop: [3001, 3002]
