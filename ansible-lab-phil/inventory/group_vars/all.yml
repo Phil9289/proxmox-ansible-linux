@@ -12,7 +12,7 @@ timezone_serveur: "America/Toronto"
 bdd_ip: "192.168.50.104"
 backup_ip: "192.168.50.105"
 proxy_ip: "192.168.50.108"
-supervision_ip: "192.168.50.109"    # mini SIEM (Loki + Grafana)
+kuma_ip: "192.168.50.109"           # surveillance (Uptime Kuma)
 
 # --- Base de donnees du site ---
 app_db_name: "intranet_db"
@@ -34,7 +34,7 @@ utiliser_cache_apt: false           # cache apt-cacher-ng sur le proxy
 apt_cache_ip: "192.168.50.108"
 apt_cache_port: 3142
 
-# --- GNS3 (infrastructure.yml et mini-siem.yml) ---
+# --- GNS3 (infrastructure.yml et kuma.yml) ---
 # AU CEGEP : seule gns3_hote change (ou -e gns3_hote=172.16.x.x)
 gns3_hote: "192.168.1.165"
 gns3_url: "http://{{ gns3_hote }}/v2"
@@ -58,6 +58,6 @@ infra_noeuds:
   - { nom: "proxy", ip: "192.168.50.108", mac: "0c:a5:36:62:00:00", port: 8, ram: 1536, cpus: 1, x: -50, y: 210, symbole: "server" }
   - { nom: "desktop", ip: "192.168.50.150", mac: "0c:c2:99:79:00:00", port: 9, ram: 3072, cpus: 2, x: -400, y: 0, symbole: "computer", image: "verif-claude-bureau.qcow2" }
 
-# Ajoute plus tard par mini-siem.yml
-siem_noeuds:
-  - { nom: "siem", ip: "192.168.50.109", mac: "0c:95:0d:59:00:00", port: 10, ram: 4096, cpus: 2, x: 300, y: -120, symbole: "server" }
+# Machine reservee a la surveillance, creee par kuma.yml
+kuma_noeuds:
+  - { nom: "kuma", ip: "192.168.50.109", mac: "0c:95:0d:59:00:00", port: 10, ram: 2048, cpus: 2, x: 300, y: -120, symbole: "server" }

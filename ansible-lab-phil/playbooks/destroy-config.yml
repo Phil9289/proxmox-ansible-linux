@@ -20,44 +20,6 @@
         success_msg: "Confirmation recue : la remise a zero est autorisee."
       run_once: true
 
-- name: "Detruire la supervision (Loki, Grafana, Promtail)"
-  hosts: labo:supervision
-  become: true
-  tasks:
-    - name: Arreter les services de supervision
-      ansible.builtin.systemd:
-        name: "{{ item }}"
-        state: stopped
-        enabled: false
-      loop:
-        - loki
-        - grafana-server
-        - promtail
-      failed_when: false
-
-    - name: Desinstaller les paquets de supervision
-      ansible.builtin.apt:
-        name:
-          - loki
-          - grafana
-          - promtail
-        state: absent
-        purge: true
-        autoremove: true
-      failed_when: false
-
-    - name: Effacer les donnees de supervision
-      ansible.builtin.file:
-        path: "{{ item }}"
-        state: absent
-      loop:
-        - /var/lib/loki
-        - /var/lib/grafana
-        - /etc/loki
-        - /etc/promtail
-        - /etc/grafana/provisioning/datasources/loki.yml
-        - /etc/apt/sources.list.d/grafana.list
-
 - name: "Detruire le poste client graphique"
   hosts: desktop
   become: true
@@ -192,10 +154,10 @@
         cmd: |
           set -e
           restes=""
-          for s in bind9 named kea-dhcp4-server mariadb apache2 nginx loki grafana-server promtail apt-cacher-ng lightdm; do
+          for s in bind9 named kea-dhcp4-server mariadb apache2 nginx apt-cacher-ng lightdm; do
             systemctl is-active "$s" >/dev/null 2>&1 && restes="$restes $s"
           done
-          for d in /var/lib/mysql /srv/backups /var/lib/loki /var/lib/grafana /var/cache/apt-cacher-ng; do
+          for d in /var/lib/mysql /srv/backups /var/cache/apt-cacher-ng; do
             [ -d "$d" ] && restes="$restes $d"
           done
           if [ -n "$restes" ]; then echo "RESTE:$restes"; exit 1; fi

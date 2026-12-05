@@ -2,7 +2,7 @@
 zone_directe_fichier: "/etc/bind/db.lab.local"
 zone_inverse_nom: "50.168.192.in-addr.arpa"
 zone_inverse_fichier: "/etc/bind/db.50.168.192"
-dns_serial: "2026120401"
+dns_serial: "2026120501"
 
 enregistrements_a:
   - nom: "dns"
@@ -21,7 +21,7 @@ enregistrements_a:
     ip: "192.168.50.107"
   - nom: "proxy"
     ip: "192.168.50.108"
-  - nom: "siem"
+  - nom: "kuma"
     ip: "192.168.50.109"
   - nom: "desktop"
     ip: "192.168.50.150"

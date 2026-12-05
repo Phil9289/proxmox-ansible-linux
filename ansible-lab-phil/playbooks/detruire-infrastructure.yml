@@ -1,11 +1,11 @@
 ---
-# Supprime dans GNS3 toutes les machines creees par Ansible (siem compris).
+# Supprime dans GNS3 toutes les machines creees par Ansible (kuma compris).
 # On GARDE : NAT, VyOS, le commutateur et le controleur, sinon Ansible perd
 # son reseau et ne peut plus rien reconstruire.
 #
 #   ansible-playbook playbooks/detruire-infrastructure.yml -e confirme=oui
 #   ... -e confirme=oui -e seulement=web,web2    seulement ces machines
-#   ... -e confirme=oui -e garder=siem,desktop   tout sauf ces machines
+#   ... -e confirme=oui -e garder=kuma,desktop   tout sauf ces machines
 #
 # Ensuite : playbooks/reconstruire.yml (ou reconstruire.yml --limit web2,localhost)
 - name: "Detruire les machines du labo dans GNS3"
@@ -42,17 +42,17 @@
         url: "{{ gns3_url }}/projects/{{ pid }}/nodes"
       register: r_noeuds
 
-    # Tous les noms de infra_noeuds et siem_noeuds, moins ceux a garder
+    # Tous les noms de infra_noeuds et kuma_noeuds, moins ceux a garder
     - name: Choisir les machines
       vars:
-        toutes: "{{ (infra_noeuds + siem_noeuds) | map(attribute='nom') | list }}"
+        toutes: "{{ (infra_noeuds + kuma_noeuds) | map(attribute='nom') | list }}"
         choisies: "{{ seulement.split(',') if seulement is defined else toutes }}"
       ansible.builtin.set_fact:
         noms: "{{ choisies | difference((garder | default('')).split(',')) }}"
 
     - name: Ces noms doivent etre des machines creees par Ansible
       ansible.builtin.assert:
-        that: noms is subset((infra_noeuds + siem_noeuds) | map(attribute='nom') | list)
+        that: noms is subset((infra_noeuds + kuma_noeuds) | map(attribute='nom') | list)
         quiet: true
 
     - name: Supprimer les machines

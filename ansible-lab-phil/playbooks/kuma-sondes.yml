@@ -2,7 +2,7 @@
 # ===========================================================================
 # kuma-sondes.yml - cree le compte admin d'Uptime Kuma, les sondes et
 # l'alerte qui declenche la reparation de web et web2.
-#   ansible-playbook playbooks/uptime-kuma.yml          (installe Kuma)
+#   ansible-playbook playbooks/kuma.yml                 (installe Kuma)
 #   ansible-playbook playbooks/reparation-installer.yml (service + collection)
 #   ansible-playbook playbooks/kuma-sondes.yml          (demande le mot de passe)
 # ===========================================================================
@@ -18,11 +18,11 @@
       prompt: "Mot de passe du compte admin de Kuma (6 caracteres ou plus, avec lettres et chiffres)"
       private: true
   vars:
-    kuma: "http://{{ supervision_ip }}:3001"
+    kuma: "http://{{ kuma_ip }}:3001"
     jeton: "{{ lookup('ansible.builtin.file', lookup('ansible.builtin.env', 'HOME') ~ '/.config/reparation-jeton').split() | first }}"
   module_defaults:
     goodolclint.uptime_kuma.uptime_kuma_notification: &acces
-      api_url: "http://{{ supervision_ip }}:3001"
+      api_url: "http://{{ kuma_ip }}:3001"
       api_username: admin
       api_password: "{{ kuma_mdp }}"
     goodolclint.uptime_kuma.uptime_kuma_monitor: *acces

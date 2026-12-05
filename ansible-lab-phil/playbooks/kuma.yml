@@ -1,0 +1,60 @@
+---
+# ===========================================================================
+# kuma.yml - cree la machine kuma (.109) et y installe Uptime Kuma 2.
+# Demande Internet (Docker et l'image sont telecharges).
+#   ansible-playbook playbooks/kuma.yml
+# Ensuite : reparation-installer.yml puis kuma-sondes.yml
+# Page : http://192.168.50.109:3001
+# ===========================================================================
+- name: "Uptime Kuma - creer la machine dans GNS3"
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars_files:
+    - ../inventory/group_vars/all.yml
+  tasks:
+    - name: Creer, cabler et demarrer la machine kuma
+      ansible.builtin.include_tasks: ../taches/gns3-noeuds.yml
+      vars:
+        noeuds: "{{ kuma_noeuds }}"
+
+- name: "Uptime Kuma - preparer la machine et lancer le conteneur"
+  hosts: surveillance
+  become: true
+  roles:
+    - acces_labo
+    - common
+  tasks:
+    - name: Installer Docker
+      ansible.builtin.apt:
+        name: docker.io
+        state: present
+        update_cache: true
+        cache_valid_time: 86400
+
+    - name: Demarrer Docker
+      ansible.builtin.systemd:
+        name: docker
+        state: started
+        enabled: true
+
+    # Le compte admin est cree ensuite par kuma-sondes.yml
+    - name: Lancer Uptime Kuma s'il est absent
+      ansible.builtin.shell:
+        cmd: >-
+          docker container inspect uptime-kuma >/dev/null 2>&1 ||
+          (docker run -d --name uptime-kuma --restart unless-stopped
+          -p 3001:3001 -v uptime-kuma:/app/data -e UPTIME_KUMA_DB_TYPE=sqlite
+          louislam/uptime-kuma:2 && echo CREE)
+      register: lancement
+      changed_when: "'CREE' in lancement.stdout"
+
+    # Un port ouvert ne suffit pas : on interroge l'application elle-meme
+    - name: Attendre la page web
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:3001/"
+      register: page
+      until: page is succeeded
+      retries: 60
+      delay: 5
