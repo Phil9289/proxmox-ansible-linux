@@ -121,7 +121,7 @@ et le disque n'est pas encore en cache.
 | Apache arrêté | 37 s |
 | Nginx désinstallé | 1 min 11 à 1 min 17 |
 | Apache désinstallé | 1 min 30 |
-| machine web détruite | @@WEB@@ |
+| machine web détruite | 2 min 34, ou 3 min 35 avec le SIEM |
 
 ## Pourquoi chronométrer chaque tâche
 
