@@ -1,0 +1,57 @@
+---
+# Poste desktop : bureau xfce4, navigateur et un second compte.
+
+- name: Installer le bureau et le navigateur
+  ansible.builtin.apt:
+    name: "{{ desktop_packages }}"
+    state: present
+    update_cache: "{{ refresh_packages | bool }}"
+
+# sans ca, la machine demarre en mode texte
+- name: Definir le gestionnaire de session graphique par defaut
+  ansible.builtin.debconf:
+    name: lightdm
+    question: shared/default-x-display-manager
+    value: lightdm
+    vtype: select
+
+# sans ecran, lightdm peut refuser de demarrer : ce n'est pas bloquant
+- name: Activer la session graphique au demarrage
+  ansible.builtin.systemd:
+    name: lightdm
+    enabled: true
+    state: started
+  failed_when: false
+
+# update_password: on_create : sinon la tache est toujours "changed"
+- name: Creer le second compte utilisateur
+  ansible.builtin.user:
+    name: "{{ second_user }}"
+    password: "{{ second_user_password | password_hash('sha512') }}"
+    update_password: on_create
+    shell: /bin/bash
+    create_home: true
+    groups: sudo
+
+- name: Autoriser ce compte a utiliser sudo sans mot de passe
+  ansible.builtin.copy:
+    dest: "/etc/sudoers.d/{{ second_user }}"
+    mode: "0440"
+    content: |
+      # Ecrit par Ansible (role desktop_client).
+      # Meme regle que pour osboxes : necessaire pour qu'Ansible puisse
+      # administrer la machine avec ce compte sans mot de passe.
+      {{ second_user }} ALL=(ALL) NOPASSWD: ALL
+
+- name: Verifier que la connexion graphique est prete
+  ansible.builtin.stat:
+    path: /usr/sbin/lightdm
+  register: lightdm_present
+  changed_when: false
+
+- name: Afficher l'etat du poste
+  ansible.builtin.debug:
+    msg: >-
+      Poste {{ inventory_hostname }} : bureau xfce4 et navigateur epiphany installes.
+      Deux comptes : osboxes et {{ second_user }}. Session graphique :
+      {{ 'prete' if lightdm_present.stat.exists else 'A VERIFIER' }}.

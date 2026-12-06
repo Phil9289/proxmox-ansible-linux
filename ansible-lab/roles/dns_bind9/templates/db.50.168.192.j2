@@ -1,0 +1,12 @@
+$TTL    604800
+@       IN      SOA     dns.{{ local_domain }}. admin.{{ local_domain }}. (
+                        {{ dns_serial }} ; Serial
+                        604800         ; Refresh
+                        86400          ; Retry
+                        2419200        ; Expire
+                        604800 )       ; Negative Cache TTL
+;
+@       IN      NS      dns.{{ local_domain }}.
+{% for host in a_records %}
+{{ host.ip.split('.')[-1].ljust(8) }} IN      PTR     {{ host.name }}.{{ local_domain }}.
+{% endfor %}

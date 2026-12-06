@@ -1,0 +1,220 @@
+---
+# ===========================================================================
+# repair.yml - repare web, web2 ou proxy, du moyen le plus leger au plus lourd :
+#   1. redemarrer le service (Apache ou Nginx), et le reinstaller s'il a disparu ;
+#   2. demarrer la VM si elle est eteinte ;
+#   3. la detruire et la reconstruire si le reste echoue ou si elle n'existe plus.
+#
+#   ansible-playbook playbooks/repair.yml -e target=web
+#   ansible-playbook playbooks/repair.yml -e target=web,web2
+# Lance automatiquement par Uptime Kuma (voir repair-setup.yml).
+# ===========================================================================
+- name: "Reparation - diagnostic et demarrage des VM eteintes"
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars_files:
+    - ../inventory/group_vars/all.yml
+  tasks:
+    - name: Seuls web, web2 et proxy peuvent etre repares
+      ansible.builtin.assert:
+        that:
+          - target is defined
+          - target.split(',') is subset(['web', 'web2', 'proxy'])
+        fail_msg: "Utiliser -e target=web, web2, proxy ou une liste : target=web,web2"
+        quiet: true
+
+    - name: Verifier les pages
+      ansible.builtin.uri:
+        url: "http://{{ item.ip }}/"
+        timeout: 5
+      register: page
+      ignore_errors: true
+      loop: "{{ infra_nodes | selectattr('name', 'in', target.split(',')) | list }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Retenir les machines en panne
+      ansible.builtin.set_fact:
+        failed_nodes: "{{ page.results | selectattr('failed') | map(attribute='item') | list }}"
+
+    - name: Trouver les VM dans GNS3
+      ansible.builtin.include_tasks: ../tasks/gns3-project.yml
+
+    - name: Noter les VM existantes et les VM eteintes
+      ansible.builtin.set_fact:
+        existing_nodes: "{{ failed_nodes | selectattr('name', 'in', ids) | list }}"
+        stopped_names: "{{ r_nodes.json | rejectattr('status', 'equalto', 'started') | map(attribute='name') | list }}"
+
+    - name: "Niveau 2 - demarrer les VM eteintes"
+      ansible.builtin.include_tasks: ../tasks/gns3-start.yml
+      loop: "{{ existing_nodes | selectattr('name', 'in', stopped_names) | list }}"
+      loop_control:
+        loop_var: node
+        label: "{{ node.name }}"
+
+    - name: La machine repond-elle en SSH ?
+      ansible.builtin.wait_for:
+        host: "{{ item.ip }}"
+        port: 22
+        search_regex: OpenSSH
+        timeout: "{{ 120 if item.name in stopped_names else 15 }}"
+      register: ssh
+      ignore_errors: true
+      loop: "{{ existing_nodes }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Liste des machines joignables
+      ansible.builtin.add_host:
+        name: "{{ item.item.name }}"
+        groups: reachable
+      loop: "{{ ssh.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+      when: item is succeeded
+      changed_when: false
+
+- name: "Reparation - niveau 1 : redemarrer ou reinstaller le service"
+  hosts: reachable
+  gather_facts: false
+  become: true
+  vars:
+    # le service et le role Ansible de chaque machine reparable
+    service: "{{ 'nginx' if inventory_hostname == 'proxy' else 'apache2' }}"
+    service_role: "{{ 'proxy_nginx' if inventory_hostname == 'proxy' else 'web_apache' }}"
+  tasks:
+    - name: Oublier l'ancienne connexion SSH
+      ansible.builtin.meta: reset_connection
+
+    - name: Redemarrer le service, sinon le reinstaller
+      ignore_unreachable: true
+      block:
+        - name: Redemarrer le service
+          ansible.builtin.service:
+            name: "{{ service }}"
+            state: restarted
+      rescue:                      # le service n'existe plus : on rejoue son role
+        - name: Lire les informations de la machine
+          ansible.builtin.setup:
+
+        - name: Reinstaller le service avec son role Ansible
+          ansible.builtin.include_role:
+            name: "{{ service_role }}"
+            apply:
+              become: true
+              ignore_errors: true  # si ca echoue, le niveau 3 prend le relais
+
+- name: "Reparation - niveau 3 : recreer les VM toujours en panne"
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars_files:
+    - ../inventory/group_vars/all.yml
+  tasks:
+    - name: Reverifier les pages
+      ansible.builtin.uri:
+        url: "http://{{ item.ip }}/"
+        timeout: 5
+      register: page2
+      until: page2 is succeeded
+      retries: 3
+      delay: 3
+      ignore_errors: true
+      loop: "{{ failed_nodes }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Retenir les machines a reconstruire
+      ansible.builtin.set_fact:
+        to_rebuild: "{{ page2.results | selectattr('failed') | map(attribute='item') | list }}"
+
+    # Le proxy affiche les pages de web et web2 : si les deux sont en panne,
+    # sa page echoue aussi. On ne detruit pas le proxy pour rien.
+    - name: Les serveurs web repondent-ils ?
+      ansible.builtin.uri:
+        url: "http://{{ item }}/"
+        timeout: 5
+      register: webs
+      ignore_errors: true
+      loop: "{{ infra_nodes | selectattr('name', 'in', ['web', 'web2']) | map(attribute='ip') | list }}"
+      when: "'proxy' in (to_rebuild | map(attribute='name'))"
+
+    - name: Garder le proxy si aucun serveur web ne repond
+      ansible.builtin.set_fact:
+        to_rebuild: "{{ to_rebuild | rejectattr('name', 'equalto', 'proxy') | list }}"
+      when:
+        - "'proxy' in (to_rebuild | map(attribute='name'))"
+        - "'proxy' in groups.get('reachable', [])"     # sa VM, elle, fonctionne
+        - webs.results | rejectattr('failed') | list | length == 0
+
+    - name: Detruire la VM defectueuse
+      ansible.builtin.uri:
+        url: "{{ gns3_url }}/projects/{{ pid }}/nodes/{{ ids[item.name] }}"
+        method: DELETE
+        status_code: [200, 204]
+        timeout: 180
+      loop: "{{ to_rebuild | selectattr('name', 'in', ids) | list }}"
+      loop_control:
+        label: "{{ item.name }}"
+      changed_when: true
+
+    - name: Creer, cabler et demarrer les VM neuves
+      ansible.builtin.include_tasks: ../tasks/gns3-nodes.yml
+      vars:
+        nodes: "{{ to_rebuild }}"
+      when: to_rebuild | length > 0
+
+    - name: Liste des machines a configurer
+      ansible.builtin.add_host:
+        name: "{{ item.name }}"
+        groups: rebuilt
+      loop: "{{ to_rebuild }}"
+      loop_control:
+        label: "{{ item.name }}"
+      changed_when: false
+
+- name: "Reparation - configurer les VM neuves avec les roles habituels"
+  hosts: rebuilt
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Oublier l'ancienne connexion SSH
+      ansible.builtin.meta: reset_connection
+
+    - name: Attendre la machine
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+    - name: Lire les informations de la machine
+      ansible.builtin.setup:
+
+    - name: Appliquer les roles
+      ansible.builtin.include_role:
+        name: "{{ item }}"
+      loop: "{{ ['lab_access', 'common', 'proxy_nginx' if inventory_hostname == 'proxy' else 'web_apache'] }}"
+
+    - name: Renvoyer les journaux vers le SIEM, s'il existe
+      ansible.builtin.include_role:
+        name: promtail
+      when: "'siem' in hostvars['localhost']['ids']"
+
+- name: "Reparation - verification finale"
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  tasks:
+    - name: Chaque page doit repondre
+      ansible.builtin.uri:
+        url: "http://{{ item.ip }}/"
+        timeout: 5
+      register: fin
+      until: fin is succeeded
+      retries: 10
+      delay: 3
+      loop: "{{ failed_nodes }}"
+      loop_control:
+        label: "{{ item.name }}"

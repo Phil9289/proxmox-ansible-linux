@@ -1,0 +1,11 @@
+options {
+    directory "/var/cache/bind";
+    listen-on { any; };
+    allow-query { localhost; {{ network_cidr }}; };
+    recursion yes;
+    forwarders {
+        # Uniquement le routeur du labo : le labo marche ainsi sur tous les reseaux.
+        192.168.50.1;
+    };
+    dnssec-validation auto;
+};

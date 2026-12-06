@@ -1,0 +1,41 @@
+# Fichier ecrit par Ansible (role promtail). Ne pas modifier a la main.
+#
+# Ce fichier dit deux choses a Promtail :
+#   1. quoi lire : le journal du systeme (journald) et les fichiers de /var/log
+#   2. ou envoyer : l'API HTTP de Loki sur la machine collecteur
+#
+# "labels" est ce qui rend les logs cherchables : chaque ligne emportera le nom
+# de sa machine et le nom du job. C'est ce qu'on selectionne ensuite dans
+# Grafana pour ne voir qu'une machine, ou que les services web par exemple.
+
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /var/lib/promtail/positions.yaml
+  # positions = le marqueur de lecture : Promtail note ou il en est dans chaque
+  # fichier, pour ne pas renvoyer deux fois les memes lignes ap un redemarrage.
+
+clients:
+  - url: http://{{ siem_ip }}:{{ loki_port }}/loki/api/v1/push
+
+scrape_configs:
+  - job_name: system
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          host: "{{ inventory_hostname }}"
+          job: system
+          __path__: /var/log/*.log
+
+  - job_name: journal
+    journal:
+      max_age: 12h
+      labels:
+        host: "{{ inventory_hostname }}"
+        job: journal
+    relabel_configs:
+      - source_labels: [__journal_syslog_identifier]
+        target_label: service

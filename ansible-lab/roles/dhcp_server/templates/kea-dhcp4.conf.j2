@@ -1,0 +1,29 @@
+{
+  "Dhcp4": {
+    "interfaces-config": {
+      "interfaces": [ "{{ dhcp_interface }}" ],
+      "dhcp-socket-type": "raw"
+    },
+    "lease-database": { "type": "memfile", "lfc-interval": 3600 },
+    "valid-lifetime": {{ dhcp_default_lease_time }},
+    "max-valid-lifetime": {{ dhcp_max_lease_time }},
+    "subnet4": [
+      {
+        "id": 1,
+        "subnet": "{{ network_cidr }}",
+        "pools": [ { "pool": "{{ dhcp_range_start }} - {{ dhcp_range_end }}" } ],
+        "reservations": [
+          { "hw-address": "{{ controller_mac }}", "ip-address": "192.168.50.101" },
+{% for n in (infra_nodes + siem_nodes + kuma_nodes) %}
+          { "hw-address": "{{ n.mac }}", "ip-address": "{{ n.ip }}" }{{ "," if not loop.last else "" }}
+{% endfor %}
+        ],
+        "option-data": [
+          { "name": "routers", "data": "{{ gateway_ip }}" },
+          { "name": "domain-name-servers", "data": "{{ primary_dns_ip }}" },
+          { "name": "domain-name", "data": "{{ local_domain }}" }
+        ]
+      }
+    ]
+  }
+}

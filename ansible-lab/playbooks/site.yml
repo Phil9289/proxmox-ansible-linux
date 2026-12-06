@@ -1,0 +1,41 @@
+---
+# Deploie tout le labo (les machines doivent deja exister : voir infrastructure.yml).
+#
+#   ansible-playbook playbooks/site.yml
+#
+# Pour refaire un seul service :
+#   ansible-playbook playbooks/deploy_dns.yml
+
+# 1. Acces par cle SSH et sudo sur toutes les machines
+- name: "Preparer toutes les machines"
+  hosts: lab
+  become: true
+  roles:
+    - lab_access
+
+# 2. Configuration commune (nom, fuseau horaire, DNS)
+- name: "Configuration commune"
+  hosts: lab
+  become: true
+  roles:
+    - common
+
+# 3. Les services, un playbook chacun
+- ansible.builtin.import_playbook: deploy_dns.yml
+  vars: { common_done: true }
+- ansible.builtin.import_playbook: deploy_dhcp.yml
+  vars: { common_done: true }
+- ansible.builtin.import_playbook: deploy_bdd.yml
+  vars: { common_done: true }
+- ansible.builtin.import_playbook: deploy_web.yml
+  vars: { common_done: true }
+- ansible.builtin.import_playbook: deploy_proxy.yml
+  vars: { common_done: true }
+- ansible.builtin.import_playbook: deploy_backup.yml
+  vars: { common_done: true }
+
+# 4. Le poste client (bureau graphique)
+- ansible.builtin.import_playbook: deploy_desktop.yml
+  vars: { common_done: true }
+
+# Le SIEM est en option : playbooks/siem.yml

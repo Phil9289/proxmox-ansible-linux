@@ -1,0 +1,47 @@
+# Fichier ecrit par Ansible (role grafana_loki). Ne pas modifier a la main.
+#
+# Configuration minimale de Loki, adaptee a un labo :
+#   - stockage sur le disque local (pas de cluster, pas de cloud)
+#   - un seul processus fait tout : lecture, ecriture, index
+#
+# Vocabulaire : Loki decoupe le temps en "fenetres" et y range les lignes de
+# journal par "etiquettes". Les etiquettes ci-dessous (host, job) sont celles
+# que Promtail posera en envoyant les lignes : c'est ce qui permet de dire
+# dans Grafana « montre-moi uniquement les logs du serveur dns ».
+
+auth_enabled: false
+
+server:
+  http_listen_port: {{ loki_port }}
+
+common:
+  path_prefix: /var/lib/loki
+  storage:
+    filesystem:
+      chunks_directory: /var/lib/loki/chunks
+      rules_directory: /var/lib/loki/rules
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+
+schema_config:
+  configs:
+    - from: "2026-01-01"
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+limits_config:
+  # Duree de conservation : passe ce delai, Loki supprime les lignes tout seul.
+  retention_period: {{ log_retention_days }}d
+
+compactor:
+  working_directory: /var/lib/loki/compactor
+  # Suppression reelle des vieux journaux, pas seulement leur masquage.
+  # Loki 3 : noms des options de conservation.
+  retention_enabled: true
+  delete_request_store: filesystem

@@ -1,9 +1,0 @@
----
-# Sauvegarde de la base et des sites
-- name: "Déploiement du serveur de sauvegarde"
-  hosts: svc_backup
-  become: true
-  roles:
-    # deja fait par site.yml : on ne le refait que si ce playbook est lance seul
-    - { role: common, when: not (commun_deja_fait | default(false)) }
-    - backup_server

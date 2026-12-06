@@ -1,0 +1,9 @@
+zone "{{ local_domain }}" {
+    type master;
+    file "{{ forward_zone_file }}";
+};
+
+zone "{{ reverse_zone_name }}" {
+    type master;
+    file "{{ reverse_zone_file }}";
+};

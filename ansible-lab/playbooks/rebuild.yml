@@ -1,0 +1,6 @@
+---
+# Cree les machines manquantes puis installe leurs services.
+#   ansible-playbook playbooks/rebuild.yml
+# Ensuite, au choix : kuma.yml (surveillance) et siem.yml (journaux)
+- ansible.builtin.import_playbook: infrastructure.yml
+- ansible.builtin.import_playbook: site.yml

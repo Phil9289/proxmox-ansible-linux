@@ -1,0 +1,29 @@
+---
+# ===========================================================================
+# siem.yml - EN OPTION : ajoute la VM siem (.109) avec Loki, Grafana et
+# l envoi des journaux (Promtail) sur toutes les machines.
+# A lancer apres rebuild.yml.
+#   ansible-playbook playbooks/siem.yml
+# Grafana : http://192.168.50.109:3000
+# ===========================================================================
+- name: "SIEM - creer la VM dans GNS3"
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars_files:
+    - ../inventory/group_vars/all.yml
+  tasks:
+    - name: Creer, cabler et demarrer la VM siem
+      ansible.builtin.include_tasks: ../tasks/gns3-nodes.yml
+      vars:
+        nodes: "{{ siem_nodes }}"
+
+- name: "SIEM - preparer la VM"
+  hosts: logging
+  become: true
+  roles:
+    - lab_access
+    - common
+
+- ansible.builtin.import_playbook: deploy_siem.yml

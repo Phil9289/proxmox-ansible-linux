@@ -1,0 +1,96 @@
+---
+# ===========================================================================
+# kuma.yml - cree la machine kuma (.110) et y installe Uptime Kuma 2.
+# La machine part de l'image lab-kuma.qcow2, ou Docker et Uptime Kuma sont
+# deja la : rien n'est telecharge. Avec une image ordinaire, il faut Internet.
+#   ansible-playbook playbooks/kuma.yml
+# Ensuite : repair-setup.yml puis kuma-monitors.yml
+# Page : http://192.168.50.110:3001
+# ===========================================================================
+- name: "Uptime Kuma - creer la machine dans GNS3"
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars_files:
+    - ../inventory/group_vars/all.yml
+  tasks:
+    - name: Creer, cabler et demarrer la machine kuma
+      ansible.builtin.include_tasks: ../tasks/gns3-nodes.yml
+      vars:
+        nodes: "{{ kuma_nodes }}"
+
+- name: "Uptime Kuma - preparer la machine et lancer le conteneur"
+  hosts: monitoring
+  become: true
+  roles:
+    - lab_access
+    - common
+  tasks:
+    - name: Docker est-il deja dans l'image ?
+      ansible.builtin.stat:
+        path: /usr/bin/docker
+      register: docker
+
+    - name: Installer Docker s'il manque
+      when: not docker.stat.exists
+      ansible.builtin.apt:
+        name: docker.io
+        state: present
+        update_cache: true
+        cache_valid_time: 86400
+
+    - name: Demarrer Docker
+      ansible.builtin.systemd:
+        name: docker
+        state: started
+        enabled: true
+
+    # Le compte admin est cree ensuite par kuma-monitors.yml
+    - name: Lancer Uptime Kuma s'il est absent
+      ansible.builtin.shell:
+        cmd: >-
+          docker container inspect uptime-kuma >/dev/null 2>&1 ||
+          (docker run -d --name uptime-kuma --restart unless-stopped
+          -p 3001:3001 -v uptime-kuma:/app/data -e UPTIME_KUMA_DB_TYPE=sqlite
+          louislam/uptime-kuma:2 && echo CREE)
+      register: launch
+      changed_when: "'CREE' in launch.stdout"
+
+    # Un port ouvert ne suffit pas : on interroge l'application elle-meme
+    - name: Attendre la page web
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:3001/"
+      register: page
+      until: page is succeeded
+      retries: 60
+      delay: 5
+
+    # L'image contient deja le compte et les sondes : on branche aussi
+    # l'alerte de reparation sur la sonde du proxy (sans effet si c'est deja fait)
+    - name: Brancher l'alerte de reparation sur la sonde du proxy
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - uptime-kuma
+          - sqlite3
+          - /app/data/kuma.db
+          - >-
+            insert into monitor_notification (monitor_id, notification_id)
+            select m.id, n.id from monitor m, notification n
+            where m.name = 'proxy' and n.name = 'repair' and not exists
+            (select 1 from monitor_notification x
+            where x.monitor_id = m.id and x.notification_id = n.id);
+            select changes();
+            update monitor set retry_interval = 20, maxretries = 0, timeout = 10
+            where name = 'proxy' and (retry_interval != 20 or maxretries != 0);
+            select changes();
+      register: linked
+      changed_when: linked.stdout_lines | default([]) | reject('equalto', '0') | list | length > 0
+      failed_when: false           # Kuma neuf, sans sondes : rien a brancher
+
+    - name: Relancer Kuma pour qu'il relise ses sondes
+      ansible.builtin.command: docker restart uptime-kuma
+      when: linked is changed
+      changed_when: true

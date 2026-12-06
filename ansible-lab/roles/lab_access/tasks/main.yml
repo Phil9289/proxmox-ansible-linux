@@ -1,0 +1,39 @@
+---
+# Donne l'acces au controleur : sa cle SSH + sudo sans mot de passe.
+
+- name: Verifier que la machine repond avant tout
+  ansible.builtin.wait_for_connection:
+    timeout: 20
+
+- name: Relever la cle publique du controleur
+  ansible.builtin.set_fact:
+    controller_public_key: "{{ lookup('file', '~/.ssh/id_ed25519.pub') }}"
+
+- name: Poser la cle du controleur sur la machine
+  ansible.posix.authorized_key:
+    user: "{{ lab_user }}"
+    key: "{{ controller_public_key }}"
+    state: present
+
+# validate : visudo verifie le fichier avant, pour ne pas casser sudo
+- name: Autoriser ce compte a utiliser sudo sans mot de passe
+  ansible.builtin.copy:
+    dest: "/etc/sudoers.d/{{ lab_user }}"
+    mode: "0440"
+    content: |
+      # Ecrit par Ansible (role lab_access).
+      {{ lab_user }} ALL=(ALL) NOPASSWD: ALL
+    validate: "visudo -cf %s"
+
+- name: Verifier que sudo fonctionne sans mot de passe
+  ansible.builtin.command:
+    cmd: sudo -n true
+  changed_when: false
+  failed_when: false
+  register: test_sudo
+
+- name: Afficher l'etat de l'acces pour cette machine
+  ansible.builtin.debug:
+    msg: >-
+      {{ inventory_hostname }} ({{ ansible_host }}) : cle posee,
+      sudo sans mot de passe {{ 'OK' if test_sudo.rc == 0 else 'A VERIFIER' }}

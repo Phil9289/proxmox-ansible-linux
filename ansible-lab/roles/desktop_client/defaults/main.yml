@@ -1,0 +1,12 @@
+---
+# Second compte du poste (mot de passe de labo seulement).
+second_user: "etudiant"
+second_user_password: "etudiant"
+
+# xfce4 = bureau leger ; epiphany = navigateur installable par apt
+# (Firefox sur Ubuntu est un "snap", plus lourd)
+desktop_packages:
+  - xfce4
+  - xfce4-terminal
+  - lightdm
+  - epiphany-browser

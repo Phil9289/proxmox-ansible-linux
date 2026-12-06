@@ -1,0 +1,9 @@
+---
+# Proxy Nginx devant les deux serveurs web
+- name: "Déploiement du serveur Reverse Proxy / Load Balancer (Nginx)"
+  hosts: svc_proxy
+  become: true
+  roles:
+    # deja fait par site.yml : on ne le refait que si ce playbook est lance seul
+    - { role: common, when: not (common_done | default(false)) }
+    - proxy_nginx

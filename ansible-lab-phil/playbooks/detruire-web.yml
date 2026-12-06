@@ -1,7 +1,0 @@
----
-# Supprime seulement web et web2 (le plus rapide a refaire).
-#   ansible-playbook playbooks/detruire-web.yml -e confirme=oui
-#   ansible-playbook playbooks/reconstruire.yml --limit localhost,web,web2
-- ansible.builtin.import_playbook: detruire-infrastructure.yml
-  vars:
-    seulement: "web,web2"

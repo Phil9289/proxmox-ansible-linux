@@ -1,7 +1,0 @@
----
-# Recree les machines manquantes et leurs services, SANS le mini SIEM.
-# Pour la demonstration (web et web2) :
-#   ansible-playbook playbooks/detruire-web.yml -e confirme=oui
-#   ansible-playbook playbooks/reconstruire-sans-siem.yml --limit localhost,web,web2
-- ansible.builtin.import_playbook: infrastructure.yml
-- ansible.builtin.import_playbook: site.yml

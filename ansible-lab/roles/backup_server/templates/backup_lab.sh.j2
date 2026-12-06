@@ -1,0 +1,20 @@
+#!/bin/bash
+set -euo pipefail
+
+DATE=$(date +%F_%H-%M-%S)
+
+# 1. Sauvegarde de la base MariaDB (bdd)
+mariadb-dump -h {{ bdd_ip }} -u {{ app_db_user }} -p'{{ app_db_password }}' \
+    --single-transaction --no-tablespaces {{ app_db_name }} \
+    | gzip > "{{ backup_dir }}/bdd/{{ app_db_name }}_${DATE}.sql.gz"
+
+# 2. Synchronisation des fichiers Web (web et web2)
+{% for srv in web_sources %}
+mkdir -p "{{ backup_dir }}/web/{{ srv.name }}"
+rsync -az --delete "rsync://{{ srv.ip }}/web_intranet/" "{{ backup_dir }}/web/{{ srv.name }}/"
+{% endfor %}
+
+# 3. Nettoyage des sauvegardes SQL de plus de {{ backup_retention_days }} jours
+find "{{ backup_dir }}/bdd" -type f -name "*.sql.gz" -mtime +{{ backup_retention_days }} -delete
+
+echo "[${DATE}] Sauvegarde terminee avec succes."

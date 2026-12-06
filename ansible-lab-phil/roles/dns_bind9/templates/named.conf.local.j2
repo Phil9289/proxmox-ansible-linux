@@ -1,9 +1,0 @@
-zone "{{ domaine_local }}" {
-    type master;
-    file "{{ zone_directe_fichier }}";
-};
-
-zone "{{ zone_inverse_nom }}" {
-    type master;
-    file "{{ zone_inverse_fichier }}";
-};

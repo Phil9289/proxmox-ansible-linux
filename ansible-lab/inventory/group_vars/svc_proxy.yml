@@ -1,0 +1,10 @@
+---
+proxy_port: 80
+site_name: "intranet.lab.local"
+web_backends:
+  - name: "web"
+    ip: "192.168.50.102"
+    port: 80
+  - name: "web2"
+    ip: "192.168.50.107"
+    port: 80

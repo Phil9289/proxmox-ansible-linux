@@ -1,0 +1,24 @@
+---
+# ===========================================================================
+# infrastructure.yml - cree le labo a partir de presque rien.
+#
+# AU DEPART dans GNS3 : NAT, VyOS, le commutateur et le controleur Ansible.
+# (Le commutateur doit deja exister : le controleur a besoin du reseau pour travailler.)
+# A LA FIN : dns, web, web2, dhcp, bdd, backup, proxy et desktop crees depuis le
+# gabarit preinstalle, cables et demarres.
+#
+#   ansible-playbook playbooks/infrastructure.yml
+#   ansible-playbook playbooks/infrastructure.yml -e gns3_host=172.16.152.65
+# ===========================================================================
+- name: "Infrastructure - creer les machines du labo dans GNS3"
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars_files:
+    - ../inventory/group_vars/all.yml
+  tasks:
+    - name: Creer, cabler et demarrer les machines
+      ansible.builtin.include_tasks: ../tasks/gns3-nodes.yml
+      vars:
+        nodes: "{{ infra_nodes }}"

@@ -1,0 +1,6 @@
+# Généré par Ansible - Ne pas éditer manuellement
+search {{ local_domain }}
+nameserver {{ primary_dns_ip }}
+# Repli : le routeur du labo (VyOS), qui relaie le DNS vers Internet.
+# Ne pas mettre ici le DNS d un reseau particulier : le labo doit marcher partout.
+nameserver 192.168.50.1

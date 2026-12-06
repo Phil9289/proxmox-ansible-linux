@@ -1,0 +1,71 @@
+---
+# Variables communes a toutes les machines.
+
+# --- Reseau ---
+local_domain: "lab.local"
+network_cidr: "192.168.50.0/24"
+gateway_ip: "192.168.50.1"       # le routeur VyOS
+primary_dns_ip: "192.168.50.100"
+server_timezone: "America/Toronto"
+
+# --- Adresses utilisees par plusieurs roles ---
+kuma_ip: "192.168.50.110"           # surveillance (Uptime Kuma)
+bdd_ip: "192.168.50.104"
+backup_ip: "192.168.50.105"
+proxy_ip: "192.168.50.108"
+siem_ip: "192.168.50.109"    # SIEM (Loki + Grafana), en option
+
+# --- Base de donnees du site ---
+app_db_name: "intranet_db"
+app_db_user: "web_user"
+app_db_password: "CHANGE_MOI"       # mot de passe de labo seulement (depot public)
+
+# --- Paquets installes partout ---
+common_packages:
+  - curl
+  - vim
+  - net-tools
+  - dnsutils
+  - htop
+
+# --- Paquets : tout est deja dans les images des machines ---
+# false : aucun "apt update". true : pour des machines Ubuntu vides.
+refresh_packages: false
+
+# --- GNS3 ---
+# Sur un autre serveur : changer gns3_host (ou -e gns3_host=ADRESSE)
+gns3_host: "192.168.1.165"
+gns3_url: "http://{{ gns3_host }}/v2"
+gns3_project: "final-project"
+gns3_image: "lab-server.qcow2"       # serveurs, sans bureau
+start_delay: 5                  # secondes entre deux demarrages de VM
+
+# --- Processeurs : choisis selon la machine qui heberge GNS3 ---
+# gns3_cores = nombre de processeurs donnes a la VM GNS3
+# Ex. sur un petit ordinateur : -e gns3_cores=6
+gns3_cores: 20
+server_vcpus: "{{ 2 if gns3_cores | int >= 8 else 1 }}"   # par serveur
+
+# --- Les machines a creer dans GNS3 ---
+# mac  : doit rester la meme (c'est avec elle que VyOS donne l'adresse IP)
+# port : port du commutateur (0 = VyOS, 1 = controleur Ansible)
+# x, y : position de l'icone dans GNS3
+controller_mac: "0c:7d:ed:b7:00:00"
+
+infra_nodes:
+  - { name: "dns", ip: "192.168.50.100", mac: "0c:65:26:36:00:00", port: 2, ram: 1536, cpus: "{{ server_vcpus }}", x: 300, y: 0, symbol: "server" }
+  - { name: "web", ip: "192.168.50.102", mac: "0c:91:e5:ed:00:00", port: 3, ram: 1536, cpus: "{{ server_vcpus }}", x: -350, y: 150, symbol: "server" }
+  - { name: "dhcp", ip: "192.168.50.103", mac: "0c:6c:fa:75:00:00", port: 4, ram: 1536, cpus: "{{ server_vcpus }}", x: -150, y: 200, symbol: "server" }
+  - { name: "bdd", ip: "192.168.50.104", mac: "0c:46:e9:97:00:00", port: 5, ram: 2048, cpus: "{{ server_vcpus }}", x: -250, y: 180, symbol: "server" }
+  - { name: "backup", ip: "192.168.50.105", mac: "0c:75:2d:c9:00:00", port: 6, ram: 1536, cpus: "{{ server_vcpus }}", x: 250, y: 150, symbol: "server" }
+  - { name: "web2", ip: "192.168.50.107", mac: "0c:08:22:36:00:00", port: 7, ram: 1536, cpus: "{{ server_vcpus }}", x: 50, y: 210, symbol: "server" }
+  - { name: "proxy", ip: "192.168.50.108", mac: "0c:a5:36:62:00:00", port: 8, ram: 1536, cpus: "{{ server_vcpus }}", x: -50, y: 210, symbol: "server" }
+  - { name: "desktop", ip: "192.168.50.150", mac: "0c:c2:99:79:00:00", port: 9, ram: 3072, cpus: 2, x: -400, y: 0, symbol: "computer", image: "lab-desktop.qcow2" }
+
+# SIEM (en option), cree par siem.yml
+siem_nodes:
+  - { name: "siem", ip: "192.168.50.109", mac: "0c:95:0d:59:00:00", port: 10, ram: 4096, cpus: 2, x: 300, y: -120, symbol: "server" }
+
+# Machine reservee a Uptime Kuma, ajoutee par kuma.yml (VyOS lui reserve .110)
+kuma_nodes:
+  - { name: "kuma", ip: "192.168.50.110", mac: "0c:4b:75:6d:61:00", port: 11, ram: 2048, cpus: 2, x: 420, y: 0, symbol: "server", image: "lab-kuma.qcow2" }

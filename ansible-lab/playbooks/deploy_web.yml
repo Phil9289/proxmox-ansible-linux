@@ -1,0 +1,9 @@
+---
+# Serveurs web (Apache + PHP)
+- name: "Déploiement des serveurs Web (web et web2)"
+  hosts: svc_web
+  become: true
+  roles:
+    # deja fait par site.yml : on ne le refait que si ce playbook est lance seul
+    - { role: common, when: not (common_done | default(false)) }
+    - web_apache

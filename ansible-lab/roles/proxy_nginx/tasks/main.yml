@@ -1,0 +1,39 @@
+---
+# Nginx recoit les visiteurs et les repartit entre web et web2.
+
+- name: Installer Nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+
+- name: Supprimer le site par défaut Nginx
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Recharger Nginx
+
+- name: Déployer la configuration Reverse Proxy / Load Balancer
+  ansible.builtin.template:
+    src: proxy_intranet.conf.j2
+    dest: "/etc/nginx/sites-available/{{ site_name }}.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Recharger Nginx
+
+- name: Activer le site Reverse Proxy
+  ansible.builtin.file:
+    src: "/etc/nginx/sites-available/{{ site_name }}.conf"
+    dest: "/etc/nginx/sites-enabled/{{ site_name }}.conf"
+    state: link
+  notify: Recharger Nginx
+
+- name: Vérifier la syntaxe Nginx
+  ansible.builtin.command: nginx -t
+  changed_when: false
+
+- name: Démarrer et activer Nginx
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true

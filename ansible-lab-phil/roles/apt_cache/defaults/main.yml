@@ -1,3 +1,0 @@
----
-apt_cache_port: 3142
-apt_cache_disque_go: 2        # taille maximale du cache

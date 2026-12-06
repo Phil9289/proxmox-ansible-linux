@@ -1,0 +1,67 @@
+---
+# Supprime dans GNS3 toutes les machines creees par Ansible (siem et kuma compris).
+# On GARDE : NAT, VyOS, le commutateur et le controleur, sinon Ansible perd
+# son reseau et ne peut plus rien reconstruire.
+#
+#   ansible-playbook playbooks/destroy-infrastructure.yml -e confirm=yes
+#   ... -e confirm=yes -e only=web,web2    seulement ces machines
+#   ... -e confirm=yes -e keep=siem,desktop   tout sauf ces machines
+#
+# Ensuite : playbooks/rebuild.yml (ou rebuild.yml --limit web2,localhost)
+- name: "Detruire les machines du labo dans GNS3"
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars_files:
+    - ../inventory/group_vars/all.yml
+  tasks:
+    - name: Demander une confirmation
+      ansible.builtin.assert:
+        that: confirm | default('') == 'yes'
+        fail_msg: "Rien n'est supprime. Ajouter  -e confirm=yes"
+        quiet: true
+
+    - name: Lire la liste des projets GNS3
+      ansible.builtin.uri:
+        url: "{{ gns3_url }}/projects"
+      register: r_projects
+
+    - name: Retenir le projet {{ gns3_project }}
+      ansible.builtin.set_fact:
+        pid: "{{ r_projects.json | selectattr('name', 'equalto', gns3_project) | map(attribute='project_id') | first | default('') }}"
+
+    - name: Le projet doit exister
+      ansible.builtin.assert:
+        that: pid | length > 0
+        fail_msg: "Projet GNS3 '{{ gns3_project }}' introuvable sur {{ gns3_url }}"
+        quiet: true
+
+    - name: Lire les noeuds existants
+      ansible.builtin.uri:
+        url: "{{ gns3_url }}/projects/{{ pid }}/nodes"
+      register: r_nodes
+
+    # Tous les noms de infra_nodes, siem_nodes et kuma_nodes, moins ceux a garder
+    - name: Choisir les machines
+      vars:
+        all_names: "{{ (infra_nodes + siem_nodes + kuma_nodes) | map(attribute='name') | list }}"
+        chosen: "{{ only.split(',') if only is defined else all_names }}"
+      ansible.builtin.set_fact:
+        names: "{{ chosen | difference((keep | default('')).split(',')) }}"
+
+    - name: Ces noms doivent etre des machines creees par Ansible
+      ansible.builtin.assert:
+        that: names is subset((infra_nodes + siem_nodes + kuma_nodes) | map(attribute='name') | list)
+        quiet: true
+
+    - name: Supprimer les machines
+      ansible.builtin.uri:
+        url: "{{ gns3_url }}/projects/{{ pid }}/nodes/{{ item.node_id }}"
+        method: DELETE
+        status_code: [200, 204]
+        timeout: 180
+      loop: "{{ r_nodes.json | selectattr('name', 'in', names) | list }}"
+      loop_control:
+        label: "{{ item.name }}"
+      changed_when: true

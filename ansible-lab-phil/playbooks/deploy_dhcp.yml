@@ -1,9 +1,0 @@
----
-# Serveur DHCP (Kea)
-- name: "Déploiement du serveur DHCP (Kea)"
-  hosts: svc_dhcp
-  become: true
-  roles:
-    # deja fait par site.yml : on ne le refait que si ce playbook est lance seul
-    - { role: common, when: not (commun_deja_fait | default(false)) }
-    - dhcp_server

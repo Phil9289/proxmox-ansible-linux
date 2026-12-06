@@ -1,9 +1,0 @@
----
-# Base de donnees MariaDB
-- name: "Déploiement du serveur MariaDB"
-  hosts: svc_bdd
-  become: true
-  roles:
-    # deja fait par site.yml : on ne le refait que si ce playbook est lance seul
-    - { role: common, when: not (commun_deja_fait | default(false)) }
-    - db_mariadb

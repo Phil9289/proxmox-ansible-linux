@@ -1,0 +1,47 @@
+---
+# Configuration de base de toutes les machines.
+
+- name: Définir le nom d'hôte du serveur
+  ansible.builtin.hostname:
+    name: "{{ inventory_hostname }}"
+
+- name: Mettre à jour /etc/hosts avec le nouveau nom d'hôte
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '^127\.0\.1\.1'
+    line: "127.0.1.1 {{ inventory_hostname }}.{{ local_domain }} {{ inventory_hostname }}"
+    state: present
+
+- name: Mettre à jour le cache APT et installer les utilitaires de base
+  ansible.builtin.apt:
+    name: "{{ common_packages }}"
+    state: present
+    update_cache: "{{ refresh_packages | bool }}"
+
+- name: Configurer le fuseau horaire du serveur
+  community.general.timezone:
+    name: "{{ server_timezone }}"
+
+# systemd-resolved reecrirait notre fichier resolv.conf, donc on l'arrete
+# (regarder si le fichier existe est bien plus rapide que lister tous les services)
+- name: Chercher systemd-resolved
+  ansible.builtin.stat:
+    path: /usr/lib/systemd/system/systemd-resolved.service
+  register: resolved
+
+- name: Désactiver systemd-resolved s'il est présent pour préserver /etc/resolv.conf
+  ansible.builtin.service:
+    name: systemd-resolved
+    state: stopped
+    enabled: false
+  when: resolved.stat.exists
+
+- name: Configurer /etc/resolv.conf vers le serveur DNS interne
+  ansible.builtin.template:
+    src: resolv.conf.j2
+    dest: /etc/resolv.conf
+    owner: root
+    group: root
+    mode: "0644"
+    follow: false
+    force: true

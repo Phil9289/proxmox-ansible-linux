@@ -1,0 +1,106 @@
+---
+# Collecteur de journaux : Loki (stocke) puis Grafana (affiche).
+
+- name: Verifier que l'adresse du collecteur est definie
+  ansible.builtin.assert:
+    that:
+      - siem_ip is defined
+      - siem_ip | length > 0
+    fail_msg: "Definir siem_ip dans inventory/group_vars/all.yml"
+    quiet: true
+
+- name: Installer la cle de signature du depot Grafana
+  ansible.builtin.get_url:
+    url: "https://apt.grafana.com/gpg.key"
+    dest: /usr/share/keyrings/grafana.gpg
+    mode: "0644"
+
+- name: Declarer le depot Grafana (il contient aussi Loki et Promtail)
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/usr/share/keyrings/grafana.gpg] https://apt.grafana.com stable main"
+    filename: grafana
+    update_cache: "{{ refresh_packages | bool }}"
+    state: present
+
+- name: Installer Loki et Grafana
+  ansible.builtin.apt:
+    name:
+      - loki
+      - grafana
+    state: present
+    update_cache: "{{ refresh_packages | bool }}"
+  notify:
+    - Redemarrer Loki
+    - Redemarrer Grafana
+
+- name: Ecrire la configuration de Loki (stockage local et duree de conservation)
+  ansible.builtin.template:
+    src: loki-config.yml.j2
+    dest: /etc/loki/config.yml
+    mode: "0644"
+  notify: Redemarrer Loki
+
+- name: Creer le dossier de donnees de Loki
+  ansible.builtin.file:
+    path: /var/lib/loki
+    state: directory
+    owner: loki
+    mode: "0750"
+  notify: Redemarrer Loki
+
+- name: Verifier la configuration de Loki avant de demarrer
+  ansible.builtin.command: loki -config.file /etc/loki/config.yml -verify-config
+  changed_when: false
+
+- name: Appliquer les redemarrages en attente
+  ansible.builtin.meta: flush_handlers
+
+- name: Demarrer Loki et l'activer au demarrage
+  ansible.builtin.systemd:
+    name: loki
+    enabled: true
+    state: started
+
+# "actif" ne veut pas dire pret : le premier demarrage peut etre long
+- name: Attendre que l'API de Loki ecoute
+  ansible.builtin.wait_for:
+    port: "{{ loki_port }}"
+    host: 127.0.0.1
+    timeout: 300
+
+# Grafana lit ce dossier au demarrage : la source Loki se cree toute seule
+- name: Preparer Grafana pour que la source Loki existe deja a l'ouverture
+  ansible.builtin.template:
+    src: grafana-datasource.yml.j2
+    dest: /etc/grafana/provisioning/datasources/loki.yml
+    mode: "0644"
+  notify: Redemarrer Grafana
+
+- name: Demarrer Grafana et l'activer au demarrage
+  ansible.builtin.systemd:
+    name: grafana-server
+    enabled: true
+    state: started
+
+- name: Attendre que l'interface web de Grafana reponde
+  ansible.builtin.wait_for:
+    port: "{{ grafana_port }}"
+    host: 127.0.0.1
+    timeout: 300
+
+# Loki repond 503 pendant son demarrage : on reessaie
+- name: Verifier que Loki est pret a recevoir des journaux
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ loki_port }}/ready"
+    status_code: [200]
+  register: loki_pret
+  until: loki_pret.status | default(0) == 200
+  retries: 30
+  delay: 10
+  changed_when: false
+
+- name: Afficher l'adresse du tableau de bord
+  ansible.builtin.debug:
+    msg: >-
+      Grafana : http://{{ siem_ip }}:{{ grafana_port }} (premiere connexion : admin / admin).
+      Loki : http://{{ siem_ip }}:{{ loki_port }}. Journaux conserves {{ log_retention_days }} jours.

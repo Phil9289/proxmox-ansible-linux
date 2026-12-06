@@ -1,7 +1,0 @@
-# Généré par Ansible - Ne pas éditer manuellement
-search {{ domaine_local }}
-nameserver {{ dns_primaire_ip }}
-# Repli : le routeur du labo (VyOS). Il fait partie du labo partout -- au cégep
-# comme à la maison -- et il relaie le DNS. Coder en dur le DNS du cégep
-# (192.219.64.7) marchait en classe mais cassait tout hors de son réseau.
-nameserver 192.168.50.1

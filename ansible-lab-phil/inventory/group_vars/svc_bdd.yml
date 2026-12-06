@@ -1,4 +1,0 @@
----
-mariadb_bind_address: "192.168.50.104"
-mariadb_port: 3306
-sous_reseau_autorise: "192.168.50.%"

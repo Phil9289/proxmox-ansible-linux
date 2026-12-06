@@ -1,8 +1,0 @@
----
-backup_dir: "/srv/backups"
-backup_retention_days: 7
-web_sources:
-  - nom: "web"
-    ip: "192.168.50.102"
-  - nom: "web2"
-    ip: "192.168.50.107"

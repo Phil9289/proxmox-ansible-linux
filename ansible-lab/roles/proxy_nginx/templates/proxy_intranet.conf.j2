@@ -1,0 +1,18 @@
+upstream web_cluster {
+{% for srv in web_backends %}
+    server {{ srv.ip }}:{{ srv.port }};
+{% endfor %}
+}
+
+server {
+    listen {{ proxy_port }};
+    server_name {{ site_name }} proxy.{{ local_domain }};
+
+    location / {
+        proxy_pass http://web_cluster;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}

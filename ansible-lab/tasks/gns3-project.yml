@@ -1,0 +1,24 @@
+# Trouve le projet GNS3 et ses machines. Definit : pid, r_nodes, ids.
+- name: Lire la liste des projets GNS3
+  ansible.builtin.uri:
+    url: "{{ gns3_url }}/projects"
+  register: r_projects
+
+- name: Retenir le projet {{ gns3_project }}
+  ansible.builtin.set_fact:
+    pid: "{{ r_projects.json | selectattr('name', 'equalto', gns3_project) | map(attribute='project_id') | first | default('') }}"
+
+- name: Le projet doit exister
+  ansible.builtin.assert:
+    that: pid | length > 0
+    fail_msg: "Projet GNS3 '{{ gns3_project }}' introuvable sur {{ gns3_url }}"
+    quiet: true
+
+- name: Lire les noeuds existants
+  ansible.builtin.uri:
+    url: "{{ gns3_url }}/projects/{{ pid }}/nodes"
+  register: r_nodes
+
+- name: Preparer les identifiants
+  ansible.builtin.set_fact:
+    ids: "{{ r_nodes.json | items2dict(key_name='name', value_name='node_id') }}"

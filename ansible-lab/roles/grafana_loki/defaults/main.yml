@@ -1,0 +1,5 @@
+---
+siem_ip: "192.168.50.109"
+loki_port: 3100                 # API de Loki
+grafana_port: 3000              # page web de Grafana
+log_retention_days: 14             # journaux gardes 14 jours

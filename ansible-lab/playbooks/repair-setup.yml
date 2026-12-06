@@ -1,0 +1,76 @@
+---
+# ===========================================================================
+# repair-setup.yml - prepare le controleur pour la reparation automatique.
+#   ansible-playbook playbooks/repair-setup.yml
+# A lancer AVANT kuma-monitors.yml. Demande Internet.
+#
+# Il installe :
+#   - la collection Ansible qui sait configurer Uptime Kuma 2 ;
+#   - un petit service (port 5000) qui recoit les alertes de Kuma et lance
+#     playbooks/repair.yml ;
+#   - un jeton secret, garde dans le dossier personnel (jamais dans le depot).
+# ===========================================================================
+- name: "Reparation automatique - preparer le controleur"
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  become: false
+  vars_files:
+    - ../inventory/group_vars/all.yml
+  vars:
+    home_dir: "{{ ansible_facts['env']['HOME'] }}"
+    service_user: "{{ ansible_facts['env']['USER'] }}"
+    lab_dir: "{{ playbook_dir | dirname }}"
+    token: "{{ lookup('ansible.builtin.password', home_dir ~ '/.config/repair-token chars=ascii_letters,digits length=32') }}"
+  tasks:
+    - name: Installer les bibliotheques Python pour parler a Kuma
+      become: true
+      ansible.builtin.apt:
+        name: [python3-socketio, python3-websocket, python3-requests]
+        state: present
+        update_cache: true
+        cache_valid_time: 86400
+
+    # Version fixee : collection d'un tiers, on ne veut pas de surprise
+    - name: Installer la collection Uptime Kuma
+      ansible.builtin.command: ansible-galaxy collection install goodolclint.uptime_kuma:==0.3.1
+      register: collection
+      changed_when: "'was installed successfully' in collection.stdout"
+
+    - name: Trouver ansible-playbook
+      ansible.builtin.command: which ansible-playbook
+      register: ansible_path
+      changed_when: false
+
+    - name: Ecrire le service de reparation
+      become: true
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/repair.service
+        mode: "0600"
+        content: |
+          [Unit]
+          Description=Recoit les alertes Uptime Kuma et lance repair.yml
+          After=network.target
+
+          [Service]
+          User={{ service_user }}
+          WorkingDirectory={{ lab_dir }}
+          Environment=TOKEN={{ token }}
+          Environment=ANSIBLE_PLAYBOOK={{ ansible_path.stdout }}
+          Environment=GNS3_HOST={{ gns3_host }}
+          Environment=GNS3_PROJECT={{ gns3_project }}
+          ExecStart=/usr/bin/python3 {{ lab_dir }}/playbooks/files/repair_webhook.py
+          Restart=on-failure
+
+          [Install]
+          WantedBy=multi-user.target
+      register: service
+      no_log: true
+
+    - name: Demarrer le service
+      become: true
+      ansible.builtin.systemd:
+        name: repair
+        state: "{{ 'restarted' if service.changed else 'started' }}"
+        enabled: true
+        daemon_reload: true

@@ -1,0 +1,17 @@
+---
+# Journaux du labo : Loki les stocke, Grafana les affiche, Promtail les envoie.
+# Grafana : http://192.168.50.109:3000
+
+# D'abord le collecteur (sinon Promtail envoie dans le vide)
+- name: "SIEM - collecteur Loki et Grafana"
+  hosts: logging
+  become: true
+  roles:
+    - common
+    - grafana_loki
+
+- name: "SIEM - envoyeur de journaux sur chaque machine"
+  hosts: lab:logging
+  become: true
+  roles:
+    - promtail

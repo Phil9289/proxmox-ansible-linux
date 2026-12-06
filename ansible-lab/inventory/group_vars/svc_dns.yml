@@ -1,0 +1,33 @@
+---
+forward_zone_file: "/etc/bind/db.lab.local"
+reverse_zone_name: "50.168.192.in-addr.arpa"
+reverse_zone_file: "/etc/bind/db.50.168.192"
+dns_serial: "2026120502"
+
+a_records:
+  - name: "dns"
+    ip: "192.168.50.100"
+  - name: "ansible"
+    ip: "192.168.50.101"
+  - name: "web"
+    ip: "192.168.50.102"
+  - name: "dhcp"
+    ip: "192.168.50.103"
+  - name: "bdd"
+    ip: "192.168.50.104"
+  - name: "backup"
+    ip: "192.168.50.105"
+  - name: "web2"
+    ip: "192.168.50.107"
+  - name: "proxy"
+    ip: "192.168.50.108"
+  - name: "siem"
+    ip: "192.168.50.109"
+  - name: "kuma"
+    ip: "192.168.50.110"
+  - name: "desktop"
+    ip: "192.168.50.150"
+
+cname_records:
+  - alias: "intranet"
+    target: "proxy"
