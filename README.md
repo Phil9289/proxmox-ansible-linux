@@ -1,140 +1,193 @@
-# Labo Ansible sur GNS3 (branche `verification-claude`)
+# Version finale du projet : un labo complet construit et réparé par Ansible
 
-Ansible cree les machines dans GNS3, installe les services, puis ajoute un mini SIEM.
+À partir d'un projet GNS3 presque vide, une commande crée les machines, les configure
+et met le site en ligne. Ensuite, le labo se surveille et répare lui-même ses serveurs web.
 
-## Quel dossier regarder ?
+## Les buts
 
-| Dossier | Contenu |
+- **Construire à partir de presque rien**, sans cliquer dans GNS3 : Ansible parle à l'API de GNS3.
+- **Pouvoir tout détruire et tout refaire**, avec le même résultat à chaque fois.
+- **Surveiller et réparer** : Uptime Kuma détecte une panne, un playbook répare.
+- **Centraliser les journaux** (en option) avec un petit SIEM.
+- **Mesurer pour accélérer** : chaque tâche est chronométrée.
+- **Rester simple** : code court, commentaires en français, noms de fichiers en anglais.
+
+## L'équipe
+
+Projet réalisé en équipe dans le cadre d'un cours sur Ansible.
+
+## L'architecture (réseau 192.168.50.0/24)
+
+Au départ, le projet GNS3 `final-project` contient seulement un accès Internet (NAT),
+le routeur VyOS, un commutateur et le contrôleur Ansible.
+
+| Machine | Adresse | Rôle | Créée par |
+|---|---|---|---|
+| VYOS-1 | .1 | routeur : adresses fixes, DNS de repli, Internet | déjà là |
+| ansible | .101 | contrôleur : on lance tout d'ici | déjà là |
+| dns | .100 | noms du réseau (BIND9) | `rebuild.yml` |
+| web, web2 | .102, .107 | site intranet (Apache + PHP) | `rebuild.yml` |
+| dhcp | .103 | distribution d'adresses (Kea) | `rebuild.yml` |
+| bdd | .104 | base de données (MariaDB) | `rebuild.yml` |
+| backup | .105 | sauvegarde chaque nuit | `rebuild.yml` |
+| proxy | .108 | répartit les visiteurs entre web et web2 (Nginx) | `rebuild.yml` |
+| desktop | .150 | poste client graphique | `rebuild.yml` |
+| kuma | .110 | surveillance (Uptime Kuma) | `kuma.yml` |
+| siem | .109 | journaux (Loki + Grafana), **en option** | `siem.yml` |
+
+## Ce qu'il faut avant de commencer
+
+- Un serveur GNS3 2.2 (virtualisation imbriquée activée) et le projet `final-project`.
+- Les images `lab-server.qcow2`, `lab-desktop.qcow2` et `lab-kuma.qcow2` dans GNS3.
+  Elles sont trop grosses pour GitHub et ne sont donc pas dans ce dépôt.
+- Environ 24 Go de RAM pour la VM GNS3, davantage avec le SIEM (4 Go de plus).
+
+## Les commandes (sur le contrôleur)
+
+```bash
+cd ~/proxmox-ansible-linux/ansible-lab
+ansible-playbook playbooks/rebuild.yml      # machines + services
+ansible-playbook playbooks/kuma.yml         # surveillance
+ansible-playbook playbooks/siem.yml         # journaux (en option)
+```
+
+Sur un autre serveur GNS3, ajouter `-e gns3_host=ADRESSE`. Avec peu de processeurs,
+ajouter `-e gns3_cores=6` (nombre donné à la VM GNS3).
+
+| Je veux | Commande |
 |---|---|
-| **`ansible-lab-phil/`** | **le projet a jour** |
-| `ancien-equipe/` | ancien travail d'equipe, garde pour reference, non utilise |
+| tout détruire (sauf le contrôleur et le réseau) | `ansible-playbook playbooks/destroy-infrastructure.yml -e confirm=yes` |
+| détruire certaines machines | ... `-e confirm=yes -e only=web,web2` |
+| tout détruire sauf certaines | ... `-e confirm=yes -e keep=siem,kuma` |
+| désinstaller les services sans détruire les machines | `ansible-playbook playbooks/destroy-config.yml -e confirm_destroy=yes` |
+| refaire un seul service | `ansible-playbook playbooks/deploy_dns.yml` |
 
-## Les machines (reseau 192.168.50.0/24)
+Après `destroy-config.yml`, il faut Internet et `-e refresh_packages=true` pour réinstaller.
 
-| Machine | Adresse | Role |
-|---|---|---|
-| VYOS-1 | .1 | routeur : adresses, DNS de repli, acces Internet |
-| ansible | .101 | controleur : on lance tout d'ici |
-| dns | .100 | BIND9 |
-| web, web2 | .102, .107 | Apache + PHP |
-| dhcp | .103 | Kea |
-| bdd | .104 | MariaDB |
-| backup | .105 | sauvegarde chaque nuit |
-| proxy | .108 | Nginx, repartit entre web et web2 |
-| desktop | .150 | poste client graphique (console VNC) |
-| siem | .109 | ajoute par `mini-siem.yml` : Loki + Grafana |
-| kuma | .110 | ajoute par `kuma.yml` : Uptime Kuma (image GNS3 `verif-claude-kuma-v3.qcow2`, compte et sondes inclus) |
+## La surveillance et la réparation automatique
 
-Au depart, GNS3 contient seulement : NAT, VYOS-1, Switch1 et ansible.
+Uptime Kuma vérifie `web`, `web2` et `proxy` toutes les 20 secondes. En cas de panne :
 
-## Les commandes (sur la machine ansible)
+**Kuma → webhook → petit service sur le contrôleur → `playbooks/repair.yml`**
 
-```bash
-cd ~/proxmox-ansible-linux/ansible-lab-phil
-ansible-playbook playbooks/infrastructure.yml -e gns3_hote=ADRESSE_DE_LA_VM_GNS3
-ansible-playbook playbooks/site.yml
-ansible-playbook playbooks/mini-siem.yml -e gns3_hote=ADRESSE_DE_LA_VM_GNS3
-```
+Le playbook essaie toujours la solution la plus légère d'abord :
 
-Pour une demonstration : tout supprimer puis tout refaire.
+1. redémarrer le service (Apache ou Nginx) ;
+2. s'il a été désinstallé, le réinstaller avec son rôle Ansible ;
+3. si la VM est éteinte, la démarrer ;
+4. sinon, la détruire, la recréer et la reconfigurer.
+
+Installation du service, une seule fois (avec Internet) :
 
 ```bash
-ansible-playbook playbooks/detruire-infrastructure.yml -e confirme=oui
-ansible-playbook playbooks/reconstruire.yml
+ansible-playbook playbooks/repair-setup.yml
+ansible-playbook playbooks/kuma-monitors.yml    # seulement avec un Kuma neuf
 ```
 
-Au cegep, ajouter `-e gns3_hote=ADRESSE_DE_LA_VM_GNS3` a ces deux commandes.
-Destructions partielles (meme `-e confirme=oui`) :
+| Je veux | Commande |
+|---|---|
+| voir la réparation en direct | `tail -f ~/repair.log` |
+| mettre en pause | `touch ~/repair.pause` |
+| réactiver | `rm ~/repair.pause` |
+| réparer à la main | `ansible-playbook playbooks/repair.yml -e target=web` |
 
-| Playbook | Supprime | Puis reconstruire avec |
-|---|---|---|
-| `detruire-web.yml` | web, web2 | `reconstruire.yml --limit localhost,web,web2` |
-| `detruire-serveurs.yml` | tout sauf siem, kuma et desktop | `reconstruire.yml --limit 'all:!siem:!desktop:!kuma,localhost'` |
-| `detruire-infrastructure.yml` | tout | `reconstruire.yml` |
+**Mettre en pause avant de détruire ou reconstruire soi-même.**
 
-`destroy-config.yml` est different : il desinstalle les paquets, il faut ensuite Internet.
-
-Facultatif, avec Internet : `ansible-playbook playbooks/interfaces.yml`
+## Les pages (depuis le réseau du labo, par exemple le poste desktop)
 
 | Page | Adresse |
 |---|---|
-| Site web (par le proxy) | http://192.168.50.108 |
-| Grafana (admin / admin la premiere fois) | http://192.168.50.109:3000 |
-| Uptime Kuma (compte `admin`, mot de passe choisi au lancement de `kuma-sondes.yml`) | http://192.168.50.110:3001 |
-| Semaphore (d'abord `sudo creer-admin-semaphore` sur siem) | http://192.168.50.109:3002 |
+| Site web | http://192.168.50.108 |
+| Uptime Kuma | http://192.168.50.110:3001 |
+| Grafana (si SIEM) | http://192.168.50.109:3000 |
 
-Ces pages se voient depuis le reseau du labo, par exemple avec le navigateur du poste desktop.
+## Les temps mesurés
 
-## Surveillance et reparation automatique (demonstration)
+Serveur : 2 × Xeon E5-2620 (2012), VM GNS3 avec 20 processeurs, le 5 décembre 2026.
 
-Uptime Kuma verifie `web`, `web2` et `proxy` toutes les 20 secondes. En cas de panne, il appelle
-un petit service sur `ansible`, qui lance `playbooks/reparer.yml` : redemarrer Apache ou Nginx (le reinstaller s'il a disparu),
-sinon demarrer la VM, sinon la detruire et la reconstruire.
+| Étape | Meilleur essai | Premier essai avec des images neuves |
+|---|---|---|
+| détruire toutes les machines | 20 s | 21 s |
+| créer et démarrer les 8 machines | 1 min 52 | 3 min 13 |
+| configurer les services | 2 min 22 | 3 min 02 |
+| Uptime Kuma | 1 min 19 | 2 min 12 |
+| SIEM (en option) | non refait | 5 min 09 |
 
-Installation, une seule fois (avec Internet) :
+La première utilisation d'une image est plus lente : GNS3 calcule alors son empreinte
+et le disque n'est pas encore en cache.
 
-```bash
-ansible-playbook playbooks/kuma.yml
-ansible-playbook playbooks/reparation-installer.yml
-ansible-playbook playbooks/kuma-sondes.yml
-```
-
-| Je veux | Commande (sur ansible) |
+| Panne (de la commande jusqu'au retour de la page) | Temps |
 |---|---|
-| voir la reparation en direct | `tail -f ~/reparation.log` |
-| mettre la reparation en pause | `touch ~/reparation.pause` |
-| la reactiver | `rm ~/reparation.pause` |
-| reparer a la main | `ansible-playbook playbooks/reparer.yml -e cible=web` |
+| Apache arrêté | 37 s |
+| Nginx désinstallé | 1 min 11 à 1 min 17 |
+| Apache désinstallé | 1 min 30 |
+| machine web détruite | @@WEB@@ |
 
-Mettre en pause avant de lancer soi-meme une destruction ou une reconstruction.
+## Pourquoi chronométrer chaque tâche
 
-## Installer au cegep
+`ansible.cfg` active `ansible.posix.profile_tasks` : à la fin de chaque playbook,
+Ansible liste les tâches de la plus longue à la plus courte. Au lieu de deviner,
+on corrige ce qui coûte vraiment : un téléchargement, un démarrage, une attente.
+C'est comme ça qu'on est passé d'environ 19 minutes à moins de 6 minutes pour les machines,
+les services et Kuma (serveur déjà « chaud »).
 
-Il faut le fichier `labo-ecole.gns3project` (il n'est pas sur GitHub, il est trop gros).
-La VM GNS3 doit avoir la virtualisation imbriquee, au moins 24 Go de RAM et 12 coeurs.
+## Les gros problèmes rencontrés
 
-1. Dans GNS3 : **File > Import portable project**, choisir le fichier, garder le nom `labo-ecole`.
-2. Demarrer **VYOS-1**, attendre une minute, puis demarrer **ansible**.
-3. Ouvrir la console d'ansible (compte `osboxes`) et lancer les commandes ci-dessus.
+| Problème | Cause | Solution |
+|---|---|---|
+| Construction très lente | Le serveur Proxmox était en économie d'énergie (1,2 GHz) | Mode « performance » et `-cpu host` pour les VM |
+| Tout se téléchargeait à chaque fois | Machines installées à partir d'un Ubuntu vide | Images avec les paquets déjà installés |
+| Une VM restait bloquée en mode de secours au démarrage | Un seul processeur occupé par des services inutiles : le disque `/boot` n'était pas prêt à temps | 2 processeurs par serveur et images allégées (démarrage en 18 à 20 s) |
+| Des VM s'arrêtaient sans message | Trop de VM démarrées en même temps | Démarrage une par une, puis attente de SSH |
+| Uptime Kuma prenait plus de 10 minutes | Docker et Kuma téléchargés à chaque fois | Image `lab-kuma` déjà prête |
+| Le proxy réagissait lentement aux pannes | Réglages de sa sonde différents de ceux de web | Même réglage : échec signalé tout de suite |
+| Le SIEM allonge la construction | Machine plus lourde, et un agent sur chaque machine | Playbook séparé, en option |
+| Le DNS cassait hors de l'école | DNS d'un réseau précis écrit en dur | Le routeur du labo relaie le DNS |
 
-## Comment le projet est range
+## Comment le projet est rangé
 
 ```
-ansible-lab-phil/
+ansible-lab/
   ansible.cfg
   inventory/
     hosts.ini          qui est dans quel groupe
     group_vars/        les variables (all.yml = communes, svc_xxx.yml = par service)
-    host_vars/         variables d'une seule machine
+    host_vars/         les variables d'une seule machine
   playbooks/           ce qu'on lance
-  roles/<nom>/
-    tasks/             les actions
-    templates/         les fichiers de configuration a trous {{ variable }}
-    defaults/          les valeurs par defaut du role
-    handlers/          les redemarrages de service
-  taches/              la creation des machines dans GNS3
+  roles/<nom>/         comment installer chaque service (tasks, templates, defaults, handlers)
+  tasks/               la création des machines par l'API de GNS3
 ```
 
-## Ou changer quoi ?
+| Fichier | Rôle |
+|---|---|
+| `playbooks/infrastructure.yml` | crée les machines dans GNS3 |
+| `playbooks/site.yml` | installe tous les services |
+| `playbooks/rebuild.yml` | les deux à la suite |
+| `playbooks/destroy-infrastructure.yml` | supprime des machines |
+| `playbooks/destroy-config.yml` | désinstalle les services |
+| `playbooks/kuma.yml`, `kuma-monitors.yml` | surveillance et sondes |
+| `playbooks/repair-setup.yml`, `repair.yml` | service et playbook de réparation |
+| `playbooks/siem.yml`, `deploy_siem.yml` | SIEM en option |
+| `playbooks/deploy_*.yml` | un service à la fois |
+| `tasks/gns3-*.yml` | trouver le projet, créer, câbler et démarrer |
 
-| Je veux changer | Variable | Fichier (dans `ansible-lab-phil/`) |
+## Où changer quoi
+
+| Je veux changer | Variable | Fichier |
 |---|---|---|
-| l'adresse de la VM GNS3 | `gns3_hote` | `inventory/group_vars/all.yml` |
-| le nom du projet GNS3 | `gns3_projet` | `inventory/group_vars/all.yml` |
-| les machines creees (RAM, coeurs, MAC) | `infra_noeuds`, `siem_noeuds`, `kuma_noeuds` | `inventory/group_vars/all.yml` |
-| le domaine `lab.local` | `domaine_local` | `inventory/group_vars/all.yml` |
-| la base de donnees du site | `app_db_name`, `app_db_user`, `app_db_password` | `inventory/group_vars/all.yml` |
-| telecharger les paquets (machines vides) | `maj_paquets`, `utiliser_cache_apt` | `inventory/group_vars/all.yml` |
-| les noms DNS | `enregistrements_a`, `enregistrements_cname` | `inventory/group_vars/svc_dns.yml` |
-| (apres un changement DNS, augmenter) | `dns_serial` | `inventory/group_vars/svc_dns.yml` |
+| l'adresse du serveur GNS3 | `gns3_host` | `inventory/group_vars/all.yml` |
+| le projet GNS3 | `gns3_project` | `inventory/group_vars/all.yml` |
+| les machines (RAM, MAC, position) | `infra_nodes`, `kuma_nodes`, `siem_nodes` | `inventory/group_vars/all.yml` |
+| les noms DNS (puis augmenter `dns_serial`) | `a_records`, `cname_records` | `inventory/group_vars/svc_dns.yml` |
 | la plage DHCP | `dhcp_range_start`, `dhcp_range_end` | `inventory/group_vars/svc_dhcp.yml` |
-| les serveurs derriere le proxy | `web_backends` | `inventory/group_vars/svc_proxy.yml` |
-| ce qui est sauvegarde, combien de jours | `web_sources`, `backup_retention_days` | `inventory/group_vars/svc_backup.yml` |
-| le dossier du site web | `racine_web` | `inventory/group_vars/svc_web.yml` |
-| le titre affiche par web et web2 | `serveur_banniere_env` | `inventory/host_vars/web.yml`, `web2.yml` |
-| le second compte du desktop | `utilisateur_2` | `roles/poste_client/defaults/main.yml` |
-| la duree des journaux | `retention_jours` | `roles/grafana_loki/defaults/main.yml` |
+| les serveurs derrière le proxy | `web_backends` | `inventory/group_vars/svc_proxy.yml` |
+| les sauvegardes | `web_sources`, `backup_retention_days` | `inventory/group_vars/svc_backup.yml` |
+| la durée des journaux | `log_retention_days` | `roles/grafana_loki/defaults/main.yml` |
 
-Dans VS Code, `Ctrl+Maj+F` puis le nom de la variable montre partout ou elle sert.
+## Limites
 
-Les mots de passe de ce depot sont des mots de passe de labo : le depot est public.
+- La réparation automatique couvre seulement `web`, `web2` et `proxy`.
+- Les mots de passe écrits dans ce dépôt public sont des mots de passe de labo seulement.
+- Les images et le projet GNS3 ne sont pas dans le dépôt.
+
+Le dossier `ancien-equipe/` contient un travail antérieur gardé pour référence ; le projet ne l'utilise pas.
