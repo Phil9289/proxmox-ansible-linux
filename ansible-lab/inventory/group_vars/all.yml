@@ -43,8 +43,8 @@ start_delay: 5                  # secondes entre deux demarrages de VM
 # --- Processeurs : choisis selon la machine qui heberge GNS3 ---
 # gns3_cores = nombre de processeurs donnes a la VM GNS3
 # Ex. sur un petit ordinateur : -e gns3_cores=6
-gns3_cores: 12
-server_vcpus: "{{ 2 if gns3_cores | int >= 8 else 1 }}"   # par serveur
+gns3_cores: 6                    # cegep : 6 coeurs (nproc de la VM GNS3)
+server_vcpus: 2                  # force a 2 : valeur testee (1 seul vCPU a deja cause un demarrage trop lent)
 
 # --- Les machines a creer dans GNS3 ---
 # mac  : doit rester la meme (c'est avec elle que VyOS donne l'adresse IP)
