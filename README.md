@@ -1,4 +1,6 @@
-# Version finale du projet : un labo complet construit et réparé par Ansible
+# Version CÉGEP du projet : un labo complet construit et réparé par Ansible
+
+> **Branche `projet-final-ansible-cegep` = la bonne version pour le cégep.** Même code que `version-finale-projet`, avec l'adresse du GNS3 du cégep déjà réglée dans `ansible-lab/inventory/group_vars/all.yml` : `gns3_host: 172.16.152.65` (API sur le port 80) et `gns3_cores: 12`. Aucun `-e` à ajouter. Sur un autre serveur, changer ces deux valeurs.
 
 À partir d'un projet GNS3 presque vide, une commande crée les machines, les configure
 et met le site en ligne. Ensuite, le labo se surveille et répare lui-même ses serveurs web.

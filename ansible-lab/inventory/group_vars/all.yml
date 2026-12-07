@@ -34,7 +34,7 @@ refresh_packages: false
 
 # --- GNS3 ---
 # Sur un autre serveur : changer gns3_host (ou -e gns3_host=ADRESSE)
-gns3_host: "192.168.1.165"
+gns3_host: "172.16.152.65"      # GNS3 VM du cégep (API port 80)
 gns3_url: "http://{{ gns3_host }}/v2"
 gns3_project: "final-project"
 gns3_image: "lab-server.qcow2"       # serveurs, sans bureau
@@ -43,7 +43,7 @@ start_delay: 5                  # secondes entre deux demarrages de VM
 # --- Processeurs : choisis selon la machine qui heberge GNS3 ---
 # gns3_cores = nombre de processeurs donnes a la VM GNS3
 # Ex. sur un petit ordinateur : -e gns3_cores=6
-gns3_cores: 20
+gns3_cores: 12
 server_vcpus: "{{ 2 if gns3_cores | int >= 8 else 1 }}"   # par serveur
 
 # --- Les machines a creer dans GNS3 ---
