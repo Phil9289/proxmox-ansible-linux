@@ -1,0 +1,15 @@
+---
+# Collections Ansible utilisees par le labo.
+# Installation (sur le controleur, avec Internet) :
+#   ansible-galaxy collection install -r requirements.yml
+#
+# Le paquet complet "ansible" contient deja les trois premieres ;
+# "ansible-core" seul ne les contient pas.
+collections:
+  - name: ansible.posix          # authorized_key, profile_tasks (chronometrage)
+  - name: community.general      # timezone
+  - name: community.mysql        # base de donnees et utilisateur MariaDB
+  # Collection d'un tiers : version fixee pour eviter les surprises
+  # (aussi installee par playbooks/repair-setup.yml)
+  - name: goodolclint.uptime_kuma
+    version: "0.3.1"
