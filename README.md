@@ -134,6 +134,31 @@ On peut aussi faire l'étape 1 en deux temps : `infrastructure.yml` (les machine
 `site.yml` (les services). Les durées viennent du serveur de la maison (voir plus bas) ;
 au cégep, avec 6 processeurs, c'est plus long.
 
+### Lancer seulement Kuma ou seulement le SIEM
+
+Les deux sont indépendants de `rebuild.yml` : on peut les lancer seuls, à n'importe quel
+moment, une fois les machines du labo en place (le DNS `dns` doit répondre).
+
+```bash
+cd ~/proxmox-ansible-linux/ansible-lab
+
+# Kuma seul : crée la machine kuma (.110) et démarre Uptime Kuma
+ansible-playbook playbooks/kuma.yml                 # 1 min 19 (2 min 12 avec une image neuve)
+
+# SIEM seul : crée la machine siem (.109), Loki + Grafana, et l'agent Promtail partout
+ansible-playbook playbooks/siem.yml                 # environ 5 min, demande Internet
+
+# Au cégep, ajouter l'adresse du serveur GNS3 et ses processeurs, par exemple :
+ansible-playbook playbooks/kuma.yml -e gns3_host=172.16.152.65 -e gns3_cores=6
+```
+
+- Si la machine existe déjà, elle n'est pas recréée : seule sa configuration est refaite.
+- Pour refaire uniquement la configuration du SIEM (sans toucher à la VM) :
+  `ansible-playbook playbooks/deploy_siem.yml`.
+- Pour enlever seulement l'une des deux :
+  `ansible-playbook playbooks/destroy-infrastructure.yml -e confirm=yes -e only=kuma` (ou `only=siem`).
+- Kuma : http://192.168.50.110:3001 ; Grafana : http://192.168.50.109:3000.
+
 ### 5. Le résultat attendu
 
 - À la fin de chaque playbook, le `PLAY RECAP` affiche `failed=0` et `unreachable=0`
@@ -181,10 +206,87 @@ dig @192.168.50.100 debian.org +short    # BIND, qui passe par VyOS
   DNS de VyOS. Une piste (pas encore confirmée) est la validation DNSSEC, que certains
   réseaux d'école laissent mal passer. À tester sur VyOS, en mode configuration :
   `set service dns forwarding dnssec off`, puis `commit` et `save`.
-- Si seul BIND échoue, même test du côté de BIND : dans
-  `roles/dns_bind9/templates/named.conf.options.j2`, remplacer
-  `dnssec-validation auto;` par `dnssec-validation no;`, puis
-  `ansible-playbook playbooks/deploy_dns.yml`. Remettre `auto` si ça ne change rien.
+- Si seul BIND échoue (VyOS répond, mais pas .100) : désactiver la validation DNSSEC
+  de BIND. C'est la solution utilisée pour la démonstration au cégep :
+
+  ```bash
+  ssh osboxes@192.168.50.100 "sudo sed -i 's/dnssec-validation auto;/dnssec-validation no;/' /etc/bind/named.conf.options && sudo named-checkconf && sudo systemctl restart named"
+  dig @192.168.50.100 apt.grafana.com | grep status    # attendu : status: NOERROR
+  ```
+
+  Attention : `site.yml`, `rebuild.yml` et `deploy_dns.yml` remettent `auto`. Pour que ce
+  soit permanent, changer la même ligne dans
+  `roles/dns_bind9/templates/named.conf.options.j2`.
+
+### 7. Démonstration : la VM web se rallume toute seule
+
+Prérequis : `kuma.yml`, puis `repair-setup.yml` (avec `-e gns3_host=...` au cégep, car le
+service de réparation garde cette adresse), et toutes les sondes de Kuma **vertes**.
+Tout se tape sur le contrôleur, dans `~/proxmox-ansible-linux/ansible-lab`.
+
+**a) Vérifier que la réparation est prête** (terminal 1)
+
+```bash
+systemctl is-active repair                                        # attendu : active
+systemctl show repair -p Environment | grep -o 'GNS3_HOST=[^ ]*'  # la bonne adresse GNS3
+rm -f ~/repair.pause                                              # pas de pause en cours
+```
+
+**b) Regarder la réparation en direct** (terminal 2, à laisser ouvert)
+
+```bash
+tail -f ~/repair.log
+```
+
+Sur le poste `desktop`, ouvrir Kuma (http://192.168.50.110:3001) et le site
+(http://192.168.50.108). Garder GNS3 visible sur le projet `final-project`.
+
+**c) Voir que le proxy alterne entre web et web2** (terminal 1)
+
+```bash
+for i in 1 2 3 4; do curl -s http://192.168.50.108/ | grep -o "Serveur Web [12]"; done
+```
+
+**d) Éteindre le PC web**, au choix (terminal 1) :
+
+```bash
+# 1. l'éteindre comme si on appuyait sur le bouton
+ssh osboxes@192.168.50.102 "sudo poweroff"
+
+# 2. ou dans GNS3 : clic droit sur web, puis Stop
+
+# 3. panne plus dure : détruire complètement la VM
+ansible-playbook playbooks/destroy-infrastructure.yml -e confirm=yes -e only=web
+```
+
+**e) Ce qu'on doit voir**
+
+1. Le site reste en ligne : relancer la commande c), seul « Serveur Web 2 » répond.
+2. 10 à 30 secondes plus tard, Kuma passe `web` au rouge et le terminal 2 affiche
+   l'alerte, puis le début de `repair.yml`.
+3. `repair.yml` voit que la VM est éteinte et la **redémarre** dans GNS3 (l'icône
+   repasse au vert). Si elle a été détruite, il la **recrée** et la reconfigure.
+4. Le terminal 2 affiche `FIN ... OK`, Kuma repasse au vert, et la commande c)
+   montre de nouveau Serveur Web 1 et 2 en alternance.
+
+Temps mesurés pour une VM détruite : 2 min 34 (3 min 35 avec le SIEM). Une VM
+seulement éteinte revient plus vite, puisqu'elle est juste redémarrée.
+
+Voir l'état des machines directement dans l'API de GNS3 (remplacer l'adresse au besoin) :
+
+```bash
+GNS3=172.16.152.65
+PID=$(curl -s http://$GNS3/v2/projects | python3 -c "import sys,json;print([p['project_id'] for p in json.load(sys.stdin) if p['name']=='final-project'][0])")
+curl -s http://$GNS3/v2/projects/$PID/nodes | python3 -c "import sys,json;[print(n['name'],n['status']) for n in json.load(sys.stdin)]"
+```
+
+**Si rien ne se passe après 40 secondes :** vérifier a) (service actif, pas de pause),
+lire `tail -n 30 ~/repair.log`, puis réparer à la main :
+`ansible-playbook playbooks/repair.yml -e target=web`.
+
+Règles pour la démo : attendre que toutes les sondes soient vertes avant la panne
+suivante (Kuma n'alerte qu'au passage de Up à Down), et ne jamais arrêter `web`, `web2`
+et `proxy` en même temps.
 
 ## Les commandes utiles
 
