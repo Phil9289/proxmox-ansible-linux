@@ -20,6 +20,26 @@
     state: present
     update_cache: "{{ refresh_packages | bool }}"
 
+# Sans ca, Promtail n'a pas le droit de lire le journal systemd : le job
+# "journal" (demarrage/arret des services) ne remonte jamais rien dans Loki,
+# meme si le job "system" (fichiers /var/log/*.log) marche normalement.
+- name: Autoriser Promtail a lire le journal systemd
+  ansible.builtin.user:
+    name: promtail
+    groups: systemd-journal
+    append: true
+  notify: Redemarrer Promtail
+
+# Sans ce dossier, Promtail n'arrive pas a ecrire son fichier de positions
+# (il retente toutes les 10 secondes : "error writing positions file : no
+# such file or directory"). Le paquet apt ne le cree pas toujours tout seul.
+- name: Creer le dossier de donnees de Promtail
+  ansible.builtin.file:
+    path: /var/lib/promtail
+    state: directory
+    owner: promtail
+    mode: "0750"
+
 - name: Ecrire la configuration de Promtail
   ansible.builtin.template:
     src: promtail-config.yml.j2
