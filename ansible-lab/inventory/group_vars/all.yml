@@ -39,6 +39,7 @@ gns3_url: "http://{{ gns3_host }}/v2"
 gns3_project: "final-project"
 gns3_image: "lab-server.qcow2"       # serveurs, sans bureau
 start_delay: 5                  # secondes entre deux demarrages de VM
+destroy_delay: 2                # secondes entre deux suppressions de VM (destroy-infrastructure.yml)
 
 # --- Processeurs : choisis selon la machine qui heberge GNS3 ---
 # gns3_cores = nombre de processeurs donnes a la VM GNS3
