@@ -2,3 +2,16 @@
 mariadb_bind_address: "192.168.50.104"
 mariadb_port: 3306
 allowed_subnet: "192.168.50.%"
+
+# --- Donnees de depart de intranet_db ---
+# Ansible les remet a chaque deploiement (deploy_bdd.yml, site.yml, rebuild.yml).
+# Pour ajouter une ligne qui doit revenir apres une reconstruction : l'ajouter ICI
+# (un id unique), pas seulement a la main dans MariaDB.
+# Ce qu'on ajoute a la main dans MariaDB n'est garde que par la sauvegarde
+# (voir playbooks/save-bdd.yml et playbooks/restore-bdd.yml).
+bdd_employes:
+  - { id: 1, nom: "Tremblay", prenom: "Julie",   service: "Direction",    courriel: "julie.tremblay@lab.local" }
+  - { id: 2, nom: "Gagnon",   prenom: "Marc",    service: "Informatique", courriel: "marc.gagnon@lab.local" }
+  - { id: 3, nom: "Roy",      prenom: "Sophie",  service: "Comptabilite", courriel: "sophie.roy@lab.local" }
+  - { id: 4, nom: "Cote",     prenom: "Alexis",  service: "Informatique", courriel: "alexis.cote@lab.local" }
+  - { id: 5, nom: "Bouchard", prenom: "Camille", service: "Ressources humaines", courriel: "camille.bouchard@lab.local" }

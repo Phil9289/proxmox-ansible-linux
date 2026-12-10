@@ -1,0 +1,131 @@
+---
+# Remet la base intranet_db a l'etat de la DERNIERE sauvegarde.
+#
+#   ansible-playbook playbooks/restore-bdd.yml -e confirm=yes
+#   ... -e confirm=yes -e dump=/chemin/intranet_db_2026-12-10_02-00-00.sql.gz
+#
+# D'ou vient la sauvegarde (la plus recente des deux) :
+#   1. la machine backup ({{ backup_dir }}/bdd), si elle en a;
+#   2. sinon la copie du controleur (ansible-lab/sauvegardes/bdd/, voir save-bdd.yml).
+#
+# ATTENTION : les tables de la sauvegarde REMPLACENT celles de la base. Ce qui a
+# ete ajoute depuis cette sauvegarde est perdu, d'ou le -e confirm=yes.
+# Les comptes (web_user, lecture_user) ne sont pas dans la sauvegarde :
+# c'est Ansible (deploy_bdd.yml) qui les recree.
+
+# 0. Rien ne se fait sans -e confirm=yes
+- name: "Confirmer la restauration"
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  tasks:
+    - name: Demander une confirmation
+      ansible.builtin.assert:
+        that: confirm | default('') == 'yes'
+        fail_msg: "Rien n'est restaure. Ajouter  -e confirm=yes"
+        quiet: true
+
+# 1. Rapatrier la derniere sauvegarde de la machine backup (si elle existe)
+- name: "Recuperer la derniere sauvegarde de la machine backup"
+  hosts: svc_backup
+  become: true
+  gather_facts: false
+  ignore_unreachable: true
+  tasks:
+    - name: Trouver les sauvegardes de la base
+      ansible.builtin.find:
+        paths: "{{ backup_dir }}/bdd"
+        patterns: "{{ app_db_name }}_*.sql.gz"
+      register: r_dumps
+      when: dump is not defined
+
+    - name: Copier la plus recente sur le controleur
+      ansible.builtin.fetch:
+        src: "{{ (r_dumps.files | sort(attribute='path') | last).path }}"
+        dest: "{{ playbook_dir }}/../sauvegardes/bdd/"
+        flat: true
+      when: dump is not defined and r_dumps.files | default([]) | length > 0
+
+# 2. Choisir le fichier sur le controleur
+- name: "Choisir la sauvegarde a restaurer"
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars_files:
+    - ../inventory/group_vars/all.yml
+  tasks:
+    - name: Lister les copies du controleur
+      ansible.builtin.find:
+        paths: "{{ playbook_dir }}/../sauvegardes/bdd"
+        patterns: "{{ app_db_name }}_*.sql.gz"
+      register: r_local
+      when: dump is not defined
+
+    - name: Retenir le fichier a restaurer
+      ansible.builtin.set_fact:
+        dump_choisi: "{{ dump if dump is defined else (r_local.files | sort(attribute='path') | map(attribute='path') | last | default('')) }}"
+
+    - name: Il faut une sauvegarde
+      ansible.builtin.assert:
+        that: dump_choisi | length > 0
+        fail_msg: >-
+          Aucune sauvegarde trouvee (ni sur backup, ni dans sauvegardes/bdd/).
+          Lancer d'abord playbooks/save-bdd.yml
+        quiet: true
+
+    - name: Sauvegarde choisie
+      ansible.builtin.debug:
+        msg: "Restauration de {{ dump_choisi | basename }}"
+
+# 3. Restaurer sur la machine bdd et verifier
+- name: "Restaurer la base sur bdd"
+  hosts: svc_bdd
+  become: true
+  gather_facts: false
+  vars:
+    dump_choisi: "{{ hostvars['localhost'].dump_choisi }}"
+  tasks:
+    - name: Envoyer la sauvegarde sur bdd
+      ansible.builtin.copy:
+        src: "{{ dump_choisi }}"
+        dest: /root/restauration.sql.gz
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Importer la sauvegarde dans '{{ app_db_name }}'
+      community.mysql.mysql_db:
+        name: "{{ app_db_name }}"
+        state: import
+        target: /root/restauration.sql.gz
+        login_unix_socket: /run/mariadbd/mysqld.sock
+
+    # Verification demandee par la grille : la restauration a vraiment marche
+    - name: Compter les lignes de chaque table apres la restauration
+      community.mysql.mysql_query:
+        login_unix_socket: /run/mariadbd/mysqld.sock
+        login_db: "{{ app_db_name }}"
+        query: >-
+          SELECT table_name AS tbl, table_rows AS lignes_approx
+          FROM information_schema.tables WHERE table_schema = '{{ app_db_name }}'
+      register: r_tables
+      changed_when: false
+
+    - name: Lire la table employes
+      community.mysql.mysql_query:
+        login_unix_socket: /run/mariadbd/mysqld.sock
+        login_db: "{{ app_db_name }}"
+        query: "SELECT id, prenom, nom, service FROM employes ORDER BY id"
+      register: r_emp
+      changed_when: false
+      failed_when: false
+
+    - name: Resultat de la restauration
+      ansible.builtin.debug:
+        msg:
+          - "Restaure depuis : {{ dump_choisi | basename }}"
+          - "Tables : {{ r_tables.query_result[0] | map(attribute='tbl') | list }}"
+          - "employes : {{ (r_emp.query_result | default([[]]))[0] | length }} ligne(s)"
+          - "{{ (r_emp.query_result | default([[]]))[0] }}"

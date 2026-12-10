@@ -1,0 +1,22 @@
+-- {{ ansible_managed | default('Gere par Ansible') }}
+-- Donnees de depart de {{ app_db_name }} (liste : inventory/group_vars/svc_bdd.yml).
+-- On peut le rejouer sans risque :
+--   - la table n'est creee que si elle n'existe pas;
+--   - les lignes de la liste sont ajoutees ou remises a leur valeur;
+--   - les lignes ajoutees a la main (autres id) ne sont pas touchees.
+
+CREATE TABLE IF NOT EXISTS employes (
+    id        INT UNSIGNED NOT NULL PRIMARY KEY,
+    nom       VARCHAR(50)  NOT NULL,
+    prenom    VARCHAR(50)  NOT NULL,
+    service   VARCHAR(50)  NOT NULL,
+    courriel  VARCHAR(100) NOT NULL,
+    cree_le   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+{% for e in bdd_employes %}
+INSERT INTO employes (id, nom, prenom, service, courriel)
+VALUES ({{ e.id | int }}, '{{ e.nom }}', '{{ e.prenom }}', '{{ e.service }}', '{{ e.courriel }}')
+ON DUPLICATE KEY UPDATE nom = VALUES(nom), prenom = VALUES(prenom),
+    service = VALUES(service), courriel = VALUES(courriel);
+{% endfor %}

@@ -1,0 +1,44 @@
+---
+# Sauvegarde la base TOUT DE SUITE (sans attendre le cron de 2 h) et en garde
+# une copie sur le controleur, dans ansible-lab/sauvegardes/bdd/.
+#
+#   ansible-playbook playbooks/save-bdd.yml
+#
+# Pourquoi une copie sur le controleur : destroy-infrastructure.yml detruit aussi
+# la machine backup, donc ses sauvegardes. Le controleur, lui, n'est jamais detruit.
+# Ensuite, apres une reconstruction : playbooks/restore-bdd.yml
+- name: "Sauvegarder la base et la copier sur le controleur"
+  hosts: svc_backup
+  become: true
+  gather_facts: false
+  vars:
+    copie_controleur: "{{ playbook_dir }}/../sauvegardes/bdd/"
+  tasks:
+    - name: Lancer le script de sauvegarde (le meme que le cron de 2 h)
+      ansible.builtin.command: /usr/local/bin/backup_lab.sh
+      register: r_backup
+      changed_when: true
+
+    - name: Trouver les sauvegardes de la base
+      ansible.builtin.find:
+        paths: "{{ backup_dir }}/bdd"
+        patterns: "{{ app_db_name }}_*.sql.gz"
+      register: r_dumps
+
+    - name: Il doit y avoir au moins une sauvegarde
+      ansible.builtin.assert:
+        that: r_dumps.files | length > 0
+        fail_msg: "Aucune sauvegarde dans {{ backup_dir }}/bdd"
+        quiet: true
+
+    - name: Copier la plus recente sur le controleur
+      ansible.builtin.fetch:
+        src: "{{ (r_dumps.files | sort(attribute='path') | last).path }}"
+        dest: "{{ copie_controleur }}"
+        flat: true
+
+    - name: Resultat
+      ansible.builtin.debug:
+        msg:
+          - "{{ r_backup.stdout }}"
+          - "Copie sur le controleur : {{ copie_controleur }}{{ (r_dumps.files | sort(attribute='path') | last).path | basename }}"
