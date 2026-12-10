@@ -15,3 +15,7 @@ inventory/group_vars/vault.yml
 # Fichiers de precaution pris a la main pendant une modification risquee.
 *.avant-*
 *.avant
+
+# Copies des sauvegardes de la base rapatriees sur le controleur
+# (playbooks/save-bdd.yml) : des donnees, pas du code.
+sauvegardes/

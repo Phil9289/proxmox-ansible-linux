@@ -41,3 +41,42 @@
     priv: "{{ app_db_name }}.*:ALL"
     state: present
     login_unix_socket: /run/mariadbd/mysqld.sock
+
+- name: Créer l'utilisateur en lecture seule '{{ app_db_ro_user }}' (SELECT seulement)
+  community.mysql.mysql_user:
+    name: "{{ app_db_ro_user }}"
+    password: "{{ app_db_ro_password }}"
+    host: "{{ allowed_subnet }}"
+    priv: "{{ app_db_name }}.*:SELECT"
+    state: present
+    login_unix_socket: /run/mariadbd/mysqld.sock
+
+# --- Donnees de depart (table employes) ---
+# Le fichier SQL est genere a partir de bdd_employes (group_vars/svc_bdd.yml).
+# Il n'est importe que s'il a change ou si la table n'existe pas encore :
+# un deuxieme passage ne change rien (idempotent).
+- name: Déposer le script SQL des données de départ
+  ansible.builtin.template:
+    src: donnees-depart.sql.j2
+    dest: /root/donnees-depart.sql
+    owner: root
+    group: root
+    mode: "0600"
+  register: bdd_seed_file
+
+- name: Vérifier si la table 'employes' existe déjà
+  community.mysql.mysql_query:
+    login_unix_socket: /run/mariadbd/mysqld.sock
+    query: >-
+      SELECT COUNT(*) AS n FROM information_schema.tables
+      WHERE table_schema = '{{ app_db_name }}' AND table_name = 'employes'
+  register: bdd_table_check
+  changed_when: false
+
+- name: Importer les données de départ dans '{{ app_db_name }}'
+  community.mysql.mysql_db:
+    name: "{{ app_db_name }}"
+    state: import
+    target: /root/donnees-depart.sql
+    login_unix_socket: /run/mariadbd/mysqld.sock
+  when: bdd_seed_file.changed or (bdd_table_check.query_result[0][0].n | int) == 0

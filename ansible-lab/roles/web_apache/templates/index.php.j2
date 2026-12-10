@@ -10,5 +10,33 @@
     <p><strong>Environnement :</strong> {{ server_banner }}</p>
     <p><strong>OS détecté :</strong> {{ ansible_distribution }} {{ ansible_distribution_version }}</p>
     <p><strong>Version PHP :</strong> <?php echo phpversion(); ?></p>
+
+    <h2>Employés (base {{ app_db_name }} sur {{ bdd_ip }})</h2>
+<?php
+// Lecture avec le compte en LECTURE SEULE : le site ne peut rien modifier.
+mysqli_report(MYSQLI_REPORT_OFF);
+$db = @new mysqli('{{ bdd_ip }}', '{{ app_db_ro_user }}', '{{ app_db_ro_password }}', '{{ app_db_name }}');
+if ($db->connect_errno) {
+    echo '<p style="color:#b00;">Base de données injoignable : ' . htmlspecialchars($db->connect_error) . '</p>';
+} else {
+    $res = $db->query('SELECT id, prenom, nom, service, courriel FROM employes ORDER BY id');
+    if ($res === false) {
+        echo '<p style="color:#b00;">Table employes absente : ' . htmlspecialchars($db->error) . '</p>';
+    } else {
+        echo '<table border="1" cellpadding="6" style="border-collapse: collapse;">';
+        echo '<tr><th>#</th><th>Prénom</th><th>Nom</th><th>Service</th><th>Courriel</th></tr>';
+        while ($r = $res->fetch_assoc()) {
+            echo '<tr>';
+            foreach (['id', 'prenom', 'nom', 'service', 'courriel'] as $c) {
+                echo '<td>' . htmlspecialchars((string) $r[$c]) . '</td>';
+            }
+            echo '</tr>';
+        }
+        echo '</table>';
+        echo '<p>' . $res->num_rows . ' ligne(s).</p>';
+    }
+    $db->close();
+}
+?>
 </body>
 </html>

@@ -19,6 +19,10 @@ siem_ip: "192.168.50.109"    # SIEM (Loki + Grafana), en option
 app_db_name: "intranet_db"
 app_db_user: "web_user"
 app_db_password: "CHANGE_MOI"       # mot de passe de labo seulement (depot public)
+# Compte en LECTURE SEULE (SELECT) : le site l'utilise, et il sert a montrer
+# qu'un DELETE est refuse.
+app_db_ro_user: "lecture_user"
+app_db_ro_password: "CHANGE_MOI"    # meme mot de passe de labo que web_user
 
 # --- Paquets installes partout ---
 common_packages:
