@@ -376,6 +376,54 @@ ansible-playbook playbooks/kuma-monitors.yml    # seulement avec un Kuma neuf
 
 **Mettre en pause avant de détruire ou reconstruire soi-même.**
 
+### Ce que la réparation automatique ajoute au projet de base
+
+Un projet Ansible « de base » a un inventaire, des `group_vars` par service, des rôles et
+`site.yml`. Pour que Kuma fasse redémarrer une machine, il a fallu ajouter ceci.
+
+**Variables dans `inventory/group_vars/all.yml`**
+
+| Variable | Rôle dans la réparation |
+|---|---|
+| `kuma_ip` | adresse d'Uptime Kuma (.110) |
+| `kuma_nodes` | la VM `kuma` à créer dans GNS3 (nom, IP, MAC, port, RAM, image `lab-kuma.qcow2`) |
+| `infra_nodes` | la liste des VM avec `name`, `ip`, `mac`, `port`, `ram`, `cpus`, `x`, `y`, `symbol`, `image` : `repair.yml` y lit l'IP à tester et tout ce qu'il faut pour recréer une VM |
+| `gns3_host`, `gns3_url`, `gns3_project` | où se trouve l'API de GNS3 qui démarre, détruit et recrée les VM |
+| `gns3_image`, `gns3_cores`, `server_vcpus`, `start_delay` | comment recréer et démarrer une VM (image, processeurs, pause entre deux démarrages) |
+| `proxy_ip`, `primary_dns_ip`, `bdd_ip`, `local_domain` | les cibles des sondes de Kuma (proxy, DNS, base de données) |
+
+**Inventaire (`inventory/hosts.ini`)** : le groupe `[monitoring]` avec `kuma ansible_host=192.168.50.110`.
+
+**Variables propres aux playbooks**
+
+| Où | Variable | Rôle |
+|---|---|---|
+| `repair.yml` | `target` (`-e target=web`) | quelle machine réparer ; seules `web`, `web2` et `proxy` sont permises |
+| `repair.yml` | `service`, `service_role` | le service à redémarrer (`apache2` ou `nginx`) et le rôle à rejouer s'il a disparu (`web_apache` ou `proxy_nginx`) |
+| `repair-setup.yml` | `token` | jeton secret, créé une fois dans `~/.config/repair-token` (jamais dans le dépôt) |
+| `repair-setup.yml` | `service_user`, `home_dir`, `lab_dir` | l'utilisateur et le dossier d'où le service lance `repair.yml` |
+| `kuma-monitors.yml` | `kuma_password` | mot de passe admin de Kuma, demandé au lancement (`vars_prompt`) |
+| `kuma-monitors.yml` | `token` | le même jeton, envoyé par Kuma dans l'en-tête `X-Token` |
+
+**Réglages des sondes** (`kuma-monitors.yml`) : `interval: 20`, `retry_interval: 20`,
+`max_retries: 0` (panne signalée dès le premier échec), `timeout: 10` et
+`notification_names: [repair]`, seulement sur `web`, `web2` et `proxy`.
+
+**Autres éléments ajoutés**
+
+- Les playbooks `kuma.yml`, `kuma-monitors.yml`, `repair-setup.yml`, `repair.yml` et le
+  script `playbooks/files/repair_webhook.py`.
+- Le service systemd `repair` sur le contrôleur (port 5000), avec les variables
+  d'environnement `TOKEN`, `ANSIBLE_PLAYBOOK`, `GNS3_HOST` et `GNS3_PROJECT`.
+- Les fichiers `~/repair.log` (journal) et `~/repair.pause` (pause).
+- La collection `goodolclint.uptime_kuma` 0.3.1 et les paquets Python
+  `python3-socketio`, `python3-websocket`, `python3-requests`.
+- Les fichiers `tasks/gns3-project.yml`, `gns3-nodes.yml` et `gns3-start.yml`, réutilisés
+  par `repair.yml` pour démarrer ou recréer une VM.
+
+Sans GNS3 (machines créées à la main), seul le niveau 1 marche : redémarrer ou réinstaller
+le service. Démarrer ou recréer une VM demande `infra_nodes` et les variables `gns3_*`.
+
 ## Les pages (depuis le réseau du labo, par exemple le poste desktop)
 
 | Page | Adresse |
