@@ -46,7 +46,7 @@ Côté serveur :
 
 - Un serveur GNS3 2.2 (API `http://ADRESSE/v2`), avec la virtualisation imbriquée
   activée (sous Proxmox : processeur de type `host`).
-- Le projet GNS3 `final-project` **ouvert**, qui contient déjà le NAT, le routeur VyOS,
+- Le projet GNS3 `final-project` (Ansible l'ouvre lui-même), qui contient déjà le NAT, le routeur VyOS,
   le commutateur (nommé `Switch1`, port 0 = VyOS, port 1 = contrôleur) et le contrôleur.
   Les autres machines sont créées par Ansible.
 - Les images `lab-server.qcow2`, `lab-desktop.qcow2` et `lab-kuma.qcow2` importées dans GNS3.
