@@ -6,6 +6,12 @@
 #   ansible-playbook playbooks/destroy-infrastructure.yml -e confirm=yes
 #   ... -e confirm=yes -e only=web,web2    seulement ces machines
 #   ... -e confirm=yes -e keep=siem,desktop   tout sauf ces machines
+#   ... -e stop_only=yes                    ARRETER seulement, rien n'est supprime
+#   ... -e destroy_delay=3                  pause (s) entre chaque machine (defaut 2)
+#
+# Les machines sont arretees puis supprimees UNE PAR UNE, avec une pause,
+# pour ne pas faire planter la fenetre GNS3 ouverte sur le meme projet.
+# Conseil : fermer avant les consoles (VNC du desktop, telnet) des machines visees.
 #
 # Ensuite : playbooks/rebuild.yml (ou rebuild.yml --limit web2,localhost)
 - name: "Detruire les machines du labo dans GNS3"
@@ -18,7 +24,7 @@
   tasks:
     - name: Demander une confirmation
       ansible.builtin.assert:
-        that: confirm | default('') == 'yes'
+        that: confirm | default('') == 'yes' or (stop_only | default(false) | bool)
         fail_msg: "Rien n'est supprime. Ajouter  -e confirm=yes"
         quiet: true
 
@@ -55,13 +61,9 @@
         that: names is subset((infra_nodes + siem_nodes + kuma_nodes) | map(attribute='name') | list)
         quiet: true
 
-    - name: Supprimer les machines
-      ansible.builtin.uri:
-        url: "{{ gns3_url }}/projects/{{ pid }}/nodes/{{ item.node_id }}"
-        method: DELETE
-        status_code: [200, 204]
-        timeout: 180
+    - name: Arreter puis supprimer les machines, une par une
+      ansible.builtin.include_tasks: ../tasks/gns3-delete.yml
       loop: "{{ r_nodes.json | selectattr('name', 'in', names) | list }}"
       loop_control:
-        label: "{{ item.name }}"
-      changed_when: true
+        loop_var: node
+        label: "{{ node.name }}"

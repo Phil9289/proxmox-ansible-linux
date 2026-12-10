@@ -1,0 +1,32 @@
+---
+# Supprime UNE machine dans GNS3, en douceur pour le client GNS3 :
+# 1. on l'arrete, 2. on attend un peu, 3. on la supprime, 4. on attend encore.
+# Sans ces pauses, les suppressions arrivent en rafale et la fenetre GNS3
+# (client 2.2) a deja ete vue se fermer pendant la destruction.
+- name: "Arreter {{ node.name }}"
+  ansible.builtin.uri:
+    url: "{{ gns3_url }}/projects/{{ pid }}/nodes/{{ node.node_id }}/stop"
+    method: POST
+    status_code: [200, 201, 204]
+    timeout: 180
+  when: node.status != 'stopped'
+  changed_when: true
+
+- name: Laisser {{ destroy_delay }} s au client GNS3 apres l'arret
+  ansible.builtin.pause:
+    seconds: "{{ destroy_delay }}"
+  when: destroy_delay | int > 0 and node.status != 'stopped'
+
+- name: "Supprimer {{ node.name }}"
+  ansible.builtin.uri:
+    url: "{{ gns3_url }}/projects/{{ pid }}/nodes/{{ node.node_id }}"
+    method: DELETE
+    status_code: [200, 204]
+    timeout: 180
+  when: not (stop_only | default(false) | bool)
+  changed_when: true
+
+- name: Laisser {{ destroy_delay }} s au client GNS3 avant la suivante
+  ansible.builtin.pause:
+    seconds: "{{ destroy_delay }}"
+  when: destroy_delay | int > 0 and not (stop_only | default(false) | bool)
