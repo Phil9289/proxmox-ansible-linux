@@ -20,6 +20,16 @@
     state: present
     update_cache: "{{ refresh_packages | bool }}"
 
+# Sans ca, Promtail n'a pas le droit de lire le journal systemd : le job
+# "journal" (demarrage/arret des services) ne remonte jamais rien dans Loki,
+# meme si le job "system" (fichiers /var/log/*.log) marche normalement.
+- name: Autoriser Promtail a lire le journal systemd
+  ansible.builtin.user:
+    name: promtail
+    groups: systemd-journal
+    append: true
+  notify: Redemarrer Promtail
+
 - name: Ecrire la configuration de Promtail
   ansible.builtin.template:
     src: promtail-config.yml.j2
